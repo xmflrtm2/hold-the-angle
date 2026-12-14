@@ -1,0 +1,5 @@
+# raw images from the user before they are picked and cleaned up
+그림 받기/
+node_modules/
+.DS_Store
+Thumbs.db

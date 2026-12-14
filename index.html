@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Hold the Angle</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f1e33; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; cursor: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #turn { display: none; position: fixed; left: 0; right: 0; bottom: 12%; text-align: center;
+    font: bold 18px/1.4 monospace; color: #ffd45a; letter-spacing: 2px; pointer-events: none; }
+  #turn span { display: inline-block; font-size: 34px; animation: tilt 1.6s steps(2) infinite; }
+  @keyframes tilt { 50% { transform: rotate(-90deg); } }
+  @media (orientation: portrait) and (max-width: 700px) { #turn { display: block; } }
+</style>
+</head>
+<body>
+<canvas id="c" width="480" height="270"></canvas>
+<div id="turn"><span>&#9647;</span><br>TURN YOUR PHONE SIDEWAYS</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

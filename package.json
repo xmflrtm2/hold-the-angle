@@ -1,0 +1,8 @@
+{
+  "name": "hold-the-angle",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sim": "node tools/sim.mjs 40"
+  }
+}
