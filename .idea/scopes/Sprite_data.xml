@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="Sprite data" pattern="file:src/art.js" />
+</component>

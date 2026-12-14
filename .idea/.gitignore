@@ -1,0 +1,11 @@
+# Rider / JetBrains: keep shared settings, ignore per-machine state
+/shelf/
+/workspace.xml
+/modules.xml
+/projectSettingsUpdater.xml
+/contentModel.xml
+/*.iml
+/httpRequests/
+/queries/
+/dataSources/
+/dataSources.local.xml

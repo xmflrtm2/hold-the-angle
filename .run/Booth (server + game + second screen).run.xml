@@ -1,0 +1,8 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Booth (server + game + second screen)" type="CompoundRunConfigurationType">
+    <toRun name="Serve (booth server)" type="js.build_tools.npm" />
+    <toRun name="Game" type="JavascriptDebugType" />
+    <toRun name="Second screen" type="JavascriptDebugType" />
+    <method v="2" />
+  </configuration>
+</component>

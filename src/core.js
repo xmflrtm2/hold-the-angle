@@ -25,13 +25,13 @@ export const RULES = {
 // Types for events 3..15, shuffled per day so every course has the same mix.
 const TYPE_BAG = ['peek', 'peek', 'wide', 'wide', 'wide', 'decoy', 'decoy', 'decoy', 'crouch', 'crouch', 'double', 'double', 'decoy'];
 
-// Hit boxes relative to the thief's centre x and ground y.
+// Hit boxes relative to the thief's center x and ground y.
 export const POSE = {
   stand: { head: { dx: -5, dy: -22, w: 10, h: 8 }, body: { dx: -5, dy: -14, w: 10, h: 14 }, headY: -18, top: -22 },
   crouch: { head: { dx: -5, dy: -16, w: 10, h: 8 }, body: { dx: -5, dy: -8, w: 10, h: 8 }, headY: -12, top: -16 },
 };
 
-const HIDE = 7; // a hidden thief stands this far behind the edge (centre)
+const HIDE = 7; // a hidden thief stands this far behind the edge (center)
 
 export const easeOut = p => 1 - (1 - p) * (1 - p);
 export const easeIn = p => p * p;
@@ -63,14 +63,15 @@ export function makeCourse(seed) {
   const rnd = mulberry32(hashStr('hold-the-angle:' + seed));
   const R = (a, b) => a + (b - a) * rnd();
   const N = RULES.events, events = [];
-  const bag = TYPE_BAG.slice();
-  for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
-  // events 3 and 4 stay simple (peek or wide); harder types move later
-  for (const slot of [0, 1]) {
-    if (bag[slot] !== 'peek' && bag[slot] !== 'wide') {
-      const j = bag.findIndex((v, n) => n > 1 && (v === 'peek' || v === 'wide'));
-      if (j > 0) [bag[slot], bag[j]] = [bag[j], bag[slot]];
-    }
+  // Shuffle until the order reads well: events 3 and 4 are the two simple types (peek, wide) and
+  // no type comes twice in a row (three decoys back to back felt like the same moment three times).
+  const simple = v => v === 'peek' || v === 'wide';
+  const good = b => simple(b[0]) && simple(b[1]) && b[0] !== b[1] && b.every((v, n) => n === 0 || v !== b[n - 1]);
+  let bag = TYPE_BAG.slice();
+  for (let tries = 0; tries < 2000; tries++) {
+    bag = TYPE_BAG.slice();
+    for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    if (good(bag)) break;
   }
   let t = 1.6, prev = -1;
   for (let i = 0; i < N; i++) {
@@ -290,6 +291,10 @@ export function headAtEdge(c, pose = 'stand') {
 
 // A simple human model: moves to the pinged corner (or not), reacts after a reaction time,
 // pays extra time for long flicks, sometimes falls for decoys, and may spam-click.
+/**
+ * @param {{rt?: number, rtSd?: number, err?: number, baitP?: number, preP?: number,
+ *          home?: {x: number, y: number} | null, spam?: number}} [opts]
+ */
 function makeHuman({ rt = 0.27, rtSd = 0.05, err = 1.2, baitP = 0.2, preP = 0.85, home = null, spam = 0 } = {}) {
   return (core, t, st) => {
     const m = st.mem;
@@ -334,7 +339,7 @@ function makeHuman({ rt = 0.27, rtSd = 0.05, err = 1.2, baitP = 0.2, preP = 0.85
           const hp = headNow(r.th, t);
           st.x = hp.x + gauss(st.rnd) * err; st.y = hp.y + gauss(st.rnd) * err;
           click = true;
-          if (m.pre) m.from = { x: st.x, y: st.y }, m.mv = -1e9, m.to = { x: st.x, y: st.y };
+          if (m.pre) { m.from = { x: st.x, y: st.y }; m.mv = -1e9; m.to = { x: st.x, y: st.y }; }
         }
       }
     }
@@ -343,6 +348,8 @@ function makeHuman({ rt = 0.27, rtSd = 0.05, err = 1.2, baitP = 0.2, preP = 0.85
   };
 }
 
+// looked up by name (tools/sim.mjs, __hta.soak), so the IDE cannot see the uses
+// noinspection JSUnusedGlobalSymbols
 export const POLICIES = {
   pro: () => makeHuman({ rt: 0.20, rtSd: 0.03, err: 0.8, baitP: 0.08, preP: 0.97 }),
   good: () => makeHuman({ rt: 0.26, rtSd: 0.05, err: 1.3, baitP: 0.25, preP: 0.85 }),

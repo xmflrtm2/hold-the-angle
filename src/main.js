@@ -17,17 +17,21 @@ const BLOCK = ['ASS', 'FUK', 'FUC', 'FCK', 'SEX', 'KKK', 'NIG', 'NGR', 'FAG', 'C
 const TIERS = [[3800, 'ANGLE MASTER'], [3400, 'STORM WARDEN'], [2900, 'SKY SENTINEL'], [2200, 'TOWER GUARD'], [1200, 'WALL WATCHER'], [0, 'CLOUD ROOKIE']];
 const tierOf = s => TIERS.find(([min]) => s >= min)[1];
 
+// The second screen is bigger: the live game at 1:1 plus today's board beside it (x3 on a 1080p TV).
+const BW = 640, BH = 360;
+const CW = BOARD ? BW : W, CH = BOARD ? BH : H;
 const cv = document.getElementById('c');
-const ctx = cv.getContext('2d');
-cv.width = W; cv.height = H;
+cv.width = CW; cv.height = CH;
+// drawing code uses `ctx`; the second screen points it at an offscreen canvas while it draws the live game
+let ctx = cv.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
 function fit() {
-  const s = Math.min(innerWidth / W, innerHeight / H);
+  const s = Math.min(innerWidth / CW, innerHeight / CH);
   const si = Math.floor(s);
   const k = si >= 1 && si / s >= 0.8 ? si : s;
-  cv.style.width = Math.round(W * k) + 'px';
-  cv.style.height = Math.round(H * k) + 'px';
+  cv.style.width = Math.round(CW * k) + 'px';
+  cv.style.height = Math.round(CH * k) + 'px';
 }
 addEventListener('resize', fit);
 fit();
@@ -45,7 +49,7 @@ let lastNow = performance.now(), lastInput = performance.now();
 const mouse = { x: W / 2, y: H / 2 + 20, touch: false, down: false };
 let toast = null;
 // touch screens: say TAP instead of CLICK
-const TAPWORD = matchMedia('(pointer: coarse)').matches ? 'TAP' : 'CLICK';
+const TAP_WORD = matchMedia('(pointer: coarse)').matches ? 'TAP' : 'CLICK';
 
 function setState(s) {
   state = s; stateT = 0;
@@ -58,11 +62,13 @@ function toGame(e) {
   return { x: clamp((e.clientX - r.left) / r.width * W, 0, W - 0.01), y: clamp((e.clientY - r.top) / r.height * H, 0, H - 0.01) };
 }
 addEventListener('pointermove', e => {
+  if (BOARD) return;
   const p = toGame(e);
   mouse.x = p.x; mouse.y = p.y;
   lastInput = clock();
 });
 addEventListener('pointerdown', e => {
+  if (BOARD) return; // the second screen only watches
   if (e.button !== 0 && e.pointerType === 'mouse') return;
   const p = toGame(e);
   mouse.x = p.x; mouse.y = p.y;
@@ -91,8 +97,9 @@ addEventListener('wheel', e => {
 addEventListener('keydown', e => {
   lastInput = clock();
   const k = e.key;
-  if (k === 'm' || k === 'M') { setMuted(!isMuted()); showToast(isMuted() ? 'SOUND OFF' : 'SOUND ON'); return; }
   if (k === 'f' || k === 'F') { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); return; }
+  if (BOARD) return;
+  if (k === 'm' || k === 'M') { setMuted(!isMuted()); showToast(isMuted() ? 'SOUND OFF' : 'SOUND ON'); return; }
   if (e.ctrlKey && e.altKey && (k === 'r' || k === 'R')) {
     if (toast && toast.text === 'PRESS AGAIN TO CLEAR TODAY' && clock() - toast.at < 2500) { store.resetToday(day()); showToast('TODAY CLEARED'); store.send({ type: 'refresh' }); }
     else showToast('PRESS AGAIN TO CLEAR TODAY');
@@ -120,15 +127,22 @@ function press(x, y) {
 }
 
 // ---------- the run ----------
-function startRun() {
-  const course = makeCourse('day:' + day());
-  const g = store.getDay(day()).ghost;
-  run = {
+// one run on the day's course; the second screen builds the same object to mirror the game
+function newRun(dayKey) {
+  const course = makeCourse('day:' + dayKey);
+  const g = store.getDay(dayKey).ghost;
+  return {
     course, core: new GameCore(course), gt: 0, pinged: new Set(), fx: [], pops: [],
     shake: 0, hurt: 0, recoil: 0, lastMs: 0,
-    rec: { ts: [], xs: [], ys: [], clicks: [], log: [[0, 0]] },
+    // clicks keep their exact spot so a replay hits exactly what the player hit
+    rec: { ts: [], xs: [], ys: [], clicks: [], cx: [], cy: [], log: [[0, 0]] },
     ghost: g && g.ts ? g : null, gi: 0, gl: 0, gc: 0, liveAt: 0,
   };
+}
+
+function startRun() {
+  run = newRun(day());
+  store.send({ type: 'start', day: day() });
   setState('count');
 }
 
@@ -136,6 +150,8 @@ function shoot(x, y) {
   const t = run.gt + (clock() - lastNow) / 1000 / SLOW;
   if (t >= run.core.lockUntil) { sfx.shot(); run.recoil = 0.07; }
   run.rec.clicks.push(Math.round(t * 1000));
+  run.rec.cx.push(Math.round(x * 100) / 100); run.rec.cy.push(Math.round(y * 100) / 100);
+  store.send({ type: 'shot', t, x, y });
   run.core.click(t, x, y);
   drainEvents(run);
 }
@@ -201,6 +217,8 @@ function updateRun(r, dt, live) {
   r.gt += dt / SLOW;
   const core = r.core;
   core.update(r.gt, mouse.x, mouse.y);
+  // the second screen replays the same inputs on its own copy of the run
+  if (live) store.send({ type: 'tick', t: r.gt, x: mouse.x, y: mouse.y });
   drainEvents(r);
   for (const ev of r.course.events) {
     if (ev.pingAt <= r.gt && !r.pinged.has(ev.i)) {
@@ -213,15 +231,20 @@ function updateRun(r, dt, live) {
   if (!r.rec.ts.length || ms - r.rec.ts[r.rec.ts.length - 1] >= 33) {
     r.rec.ts.push(ms); r.rec.xs.push(Math.round(mouse.x * 2) / 2); r.rec.ys.push(Math.round(mouse.y * 2) / 2);
   }
+  ageEffects(r, dt);
+  if (live && realT - r.liveAt > 0.2) {
+    r.liveAt = realT;
+    store.send({ type: 'live', score: core.score, ev: Math.min(core.evIndex + 1, r.course.events.length), n: r.course.events.length, hearts: core.hearts, ms: r.lastMs, ghost: r.ghost ? r.ghost.name : null, delta: r.ghost ? core.score - ghostScore(r) : null });
+  }
+}
+
+// screen shake, hurt flash, recoil and hit effects fade the same way in the game, the mirror and the replay
+function ageEffects(r, dt) {
   r.shake = Math.max(0, r.shake - dt);
   r.hurt = Math.max(0, r.hurt - dt);
   r.recoil = Math.max(0, r.recoil - dt);
   r.fx = r.fx.filter(f => r.gt - f.t0 < 0.6);
   r.pops = r.pops.filter(p => r.gt - p.t0 < p.dur);
-  if (live && realT - r.liveAt > 0.2) {
-    r.liveAt = realT;
-    store.send({ type: 'live', score: core.score, ev: Math.min(core.evIndex + 1, r.course.events.length), n: r.course.events.length, hearts: core.hearts, ms: r.lastMs, ghost: r.ghost ? r.ghost.name : null, delta: r.ghost ? core.score - ghostScore(r) : null });
-  }
 }
 
 function ghostPos(r) {
@@ -248,7 +271,7 @@ function endRun() {
   else store.countPlay(day());
   sfx.fanfare(rank <= 3 && sum.score > 0);
   if (rank === 1 && sum.score > 0) setTimeout(() => sfx.record(), 600);
-  store.send({ type: 'final', score: sum.score, ms: sum.avgMs });
+  store.send({ type: 'final', score: sum.score, ms: sum.avgMs, reason: sum.reason, rank, tier: res.tier, entering: res.mode === 'name', ghostName: res.ghostName, beat: res.beatGhost });
   setState('results');
 }
 
@@ -270,13 +293,14 @@ function saveName() {
   if (res.mode !== 'name') return;
   const s = res.sum;
   const runRow = { name: nameTag(), score: s.score, avgMs: s.avgMs, heads: s.heads, hits: s.hits, targets: s.targets, at: Date.now() };
-  const ghost = { ts: run.rec.ts, xs: run.rec.xs, ys: run.rec.ys, clicks: run.rec.clicks, log: run.rec.log };
+  const rec = run.rec;
+  const ghost = { ts: rec.ts, xs: rec.xs, ys: rec.ys, clicks: rec.clicks, cx: rec.cx, cy: rec.cy, log: rec.log };
   const out = store.addRun(runRow, ghost, day());
   res.savedRank = out.rank; res.row = runRow;
   res.mode = 'done';
   stateT = 0;
   sfx.click();
-  store.send({ type: 'refresh' });
+  store.send({ type: 'saved', name: runRow.name, score: runRow.score, rank: out.rank, at: runRow.at });
 }
 
 // name entry layout (right column of the results panel)
@@ -361,7 +385,7 @@ function update(dt) {
 function drawWorld(r, opts = {}) {
   const gt = r ? r.gt : 0;
   const sh = r && r.shake > 0 ? Math.round((Math.random() * 2 - 1) * 2) : 0;
-  const sv = r && r.shake > 0 ? Math.round((Math.random() * 2 - 1) * 1) : 0;
+  const sv = r && r.shake > 0 ? Math.round(Math.random() * 2 - 1) : 0;
   ctx.save();
   ctx.translate(sh, sv);
   ctx.drawImage(SCENE.sky, 0, 0);
@@ -436,10 +460,10 @@ function drawFx(f, gt) {
   }
 }
 
-function drawHUD(r) {
+function drawHUD(r, opts = {}) {
   const core = r.core;
   text(ctx, 'SCORE', 8, 6, { color: P.sky4, outline: P.ink });
-  text(ctx, core.score, 8, 16, { scale: 2, color: P.white, outline: P.ink });
+  text(ctx, opts.score ?? core.score, 8, 16, { scale: 2, color: P.white, outline: P.ink });
   // hearts
   for (let i = 0; i < RULES.hearts; i++) ctx.drawImage(i < core.hearts ? SPR.heart : SPR.heartEmpty, W - 10 - (RULES.hearts - i) * 9, 7);
   // progress pips
@@ -454,7 +478,9 @@ function drawHUD(r) {
     ctx.fillStyle = c; ctx.fillRect(x, 6, 4, 4);
   }
   // the day's #1, replayed on the same course
-  if (r.ghost) {
+  if (opts.label) {
+    text(ctx, opts.label, W / 2, 15, { color: P.pink, outline: P.ink, align: 'center' });
+  } else if (r.ghost) {
     const d = core.score - ghostScore(r);
     const lbl = 'VS #1 ' + r.ghost.name + ' ';
     const val = (d >= 0 ? '+' : '') + d;
@@ -484,16 +510,16 @@ function drawGhost(r) {
   }
 }
 
-function drawPlayerCross(r) {
+function drawPlayerCross(r, mx = mouse.x, my = mouse.y, color = P.white) {
   const locked = r && r.core && r.gt < r.core.lockUntil;
   const kick = r && r.recoil > 0 ? 1 : 0;
-  crosshair(ctx, mouse.x, mouse.y - kick, locked ? P.cloud3 : P.white);
+  crosshair(ctx, mx, my - kick, locked ? P.cloud3 : color);
   if (locked) {
     const k = (r.core.lockUntil - r.gt) / RULES.reload;
-    const x = Math.round(mouse.x) - 8, y = Math.round(mouse.y) + 9;
+    const x = Math.round(mx) - 8, y = Math.round(my) + 9;
     ctx.fillStyle = P.ink; ctx.fillRect(x - 1, y - 1, 18, 4);
     ctx.fillStyle = P.cloud3; ctx.fillRect(x, y, Math.round(16 * (1 - k)), 2);
-    text(ctx, 'RELOAD', Math.round(mouse.x), y + 5, { color: P.cloud2, outline: P.ink, align: 'center' });
+    text(ctx, 'RELOAD', Math.round(mx), y + 5, { color: P.cloud2, outline: P.ink, align: 'center' });
   }
 }
 
@@ -505,7 +531,7 @@ function drawTitle() {
   }
   dither(ctx, 0, 0, W, 62, P.navy, 0.5);
   text(ctx, 'HOLD THE ANGLE', W / 2, 10, { scale: 3, color: P.white, outline: P.ink, shadow: P.navy, align: 'center' });
-  const steps = ['AIM AT THE CORNER', 'WAIT', TAPWORD + ' WHEN THEY PEEK'];
+  const steps = ['AIM AT THE CORNER', 'WAIT', TAP_WORD + ' WHEN THEY PEEK'];
   const sw = steps.reduce((a, s) => a + textWidth(s), 0) + 2 * 22;
   let x = Math.round(W / 2 - sw / 2);
   steps.forEach((s, i) => {
@@ -523,7 +549,7 @@ function drawTitle() {
     text(ctx, best.avgMs + 'MS AVG', 8, 90, { color: P.sky4, outline: P.ink });
   }
   if (today.plays) text(ctx, 'PLAYS TODAY ' + today.plays, W - 8, 70, { color: P.sky4, outline: P.ink, align: 'right' });
-  if (Math.floor(realT * 2) % 2 === 0) text(ctx, TAPWORD + ' TO START', W / 2, 250, { scale: 2, color: P.navy, outline: P.white, align: 'center' });
+  if (Math.floor(realT * 2) % 2 === 0) text(ctx, TAP_WORD + ' TO START', W / 2, 250, { scale: 2, color: P.navy, outline: P.white, align: 'center' });
 }
 
 function drawCount() {
@@ -563,7 +589,7 @@ function drawResults() {
   if (res.mode === 'name') {
     text(ctx, res.rank === 1 ? 'NEW #1 TODAY!' : 'TODAY #' + res.rank + '!', 300 + 41, 32, { scale: 2, color: res.rank === 1 ? P.gold : P.white, outline: P.ink, align: 'center' });
     text(ctx, 'ENTER YOUR TAG', 341, 62, { color: P.sky4, align: 'center' });
-    text(ctx, TAPWORD + ' THE ARROWS', 341, 74, { color: P.sky3, align: 'center' });
+    text(ctx, TAP_WORD + ' THE ARROWS', 341, 74, { color: P.sky3, align: 'center' });
     for (let i = 0; i < 3; i++) {
       const r = nameSlotRects(i), on = i === res.cursor;
       arrowBtn(r.up, true, on); arrowBtn(r.down, false, on);
@@ -591,7 +617,7 @@ function drawResults() {
     });
     if (!list.length) text(ctx, 'NO SCORES YET', 330, 70, { color: P.sky3, align: 'center' });
     if (res.mode === 'results' && res.rank > 10) text(ctx, 'YOU: #' + res.rank + ' TODAY', 330, 210, { color: P.pink, align: 'center' });
-    if (stateT > 0.9 && Math.floor(realT * 2) % 2 === 0) text(ctx, TAPWORD + ' FOR NEXT PLAYER', 330, 226, { color: P.gold, align: 'center' });
+    if (stateT > 0.9 && Math.floor(realT * 2) % 2 === 0) text(ctx, TAP_WORD + ' FOR NEXT PLAYER', 330, 226, { color: P.gold, align: 'center' });
   }
 }
 
@@ -629,76 +655,296 @@ function render() {
 }
 
 // ---------- second screen (?board) ----------
-let live = null, liveAt = 0, boardState = 'title';
-function renderBoard() {
-  ctx.drawImage(SCENE.sky, 0, 0);
-  drawClouds(ctx, realT, 'far');
-  drawClouds(ctx, realT, 'near');
-  text(ctx, 'HOLD THE ANGLE', W / 2, 10, { scale: 3, color: P.white, outline: P.ink, shadow: P.navy, align: 'center' });
-  text(ctx, 'TODAY ' + day(), W / 2, 38, { color: P.navy, align: 'center' });
-  const today = store.getDay(day());
-  panel(ctx, 14, 52, 262, 204);
-  text(ctx, "TODAY'S BEST ANGLES", 145, 60, { color: P.gold, align: 'center' });
-  today.runs.slice(0, 10).forEach((row, i) => {
-    const y = 76 + i * 17;
-    text(ctx, '#' + (i + 1), 24, y, { color: i === 0 ? P.gold : P.sky3 });
-    text(ctx, row.name, 56, y, { scale: 2, color: i === 0 ? P.gold : P.white });
-    text(ctx, row.score, 196, y, { scale: 1, color: P.white, align: 'right' });
-    text(ctx, row.avgMs + 'MS', 266, y, { color: P.sky4, align: 'right' });
-  });
-  if (!today.runs.length) text(ctx, 'BE THE FIRST!', 145, 120, { scale: 2, color: P.white, align: 'center' });
+// The booth's second monitor. While someone plays, it mirrors the game at 1:1: the game window sends
+// its inputs (ticks and shots) and this window replays them on its own copy of the run, so people in
+// line watch the angles, the decoys and the race against today's #1. Between players, it replays
+// today's #1 run. Today's best stays on the right the whole time.
+const mirror = BOARD ? document.createElement('canvas') : null;
+const mirrorCtx = mirror ? mirror.getContext('2d') : null;
+if (mirror) { mirror.width = W; mirror.height = H; mirrorCtx.imageSmoothingEnabled = false; }
+function drawInto(c, fn) { const old = ctx; ctx = c; try { fn(); } finally { ctx = old; } }
 
-  panel(ctx, 290, 52, 176, 120);
-  text(ctx, 'NOW PLAYING', 378, 60, { color: P.gold, align: 'center' });
-  const fresh = live && realT - liveAt < 3 && boardState === 'play';
-  if (fresh) {
-    text(ctx, live.score, 378, 78, { scale: 4, color: P.white, outline: P.ink, align: 'center' });
-    text(ctx, 'PEEK ' + live.ev + '/' + live.n, 378, 116, { color: P.sky4, align: 'center' });
-    for (let i = 0; i < 3; i++) ctx.drawImage(i < live.hearts ? SPR.heart : SPR.heartEmpty, 356 + i * 9, 128);
-    if (live.ms) text(ctx, 'LAST ' + live.ms + 'MS', 378, 140, { color: P.white, align: 'center' });
-    if (live.ghost) text(ctx, 'VS ' + live.ghost + ' ' + (live.delta >= 0 ? '+' : '') + live.delta, 378, 154, { color: live.delta >= 0 ? P.green : P.red, align: 'center' });
-  } else {
-    text(ctx, 'NEXT PLAYER', 378, 96, { scale: 2, color: P.white, align: 'center' });
-    text(ctx, 'STEP UP!', 378, 118, { scale: 2, color: P.gold, align: 'center' });
+const MIRROR = { x: 8, y: 36 }, SIDE = { x: 496, y: 36, w: 136, h: 270 };
+const FAST_MIN = 2000;
+const B = {
+  live: null, phase: 'idle', lastMsg: -99, doneAt: 0, px: W / 2, py: H / 2 + 20,
+  final: null, saved: null, liveMsg: null, liveMsgAt: -99, replay: null, card: 0,
+};
+
+function boardMsg(m) {
+  if (m.type !== 'live') B.lastMsg = realT;
+  const r = B.live;
+  switch (m.type) {
+    case 'start':
+      store.reload();
+      B.live = newRun(m.day); B.phase = 'count'; B.final = null; B.saved = null;
+      B.px = W / 2; B.py = H / 2 + 20;
+      break;
+    case 'tick':
+      if (!r) break;
+      B.phase = 'play'; r.gt = m.t; B.px = m.x; B.py = m.y;
+      r.core.update(m.t, m.x, m.y);
+      drainEvents(r);
+      break;
+    case 'shot':
+      if (!r) break;
+      if (m.t >= r.core.lockUntil) r.recoil = 0.07;
+      B.px = m.x; B.py = m.y;
+      r.core.click(m.t, m.x, m.y);
+      drainEvents(r);
+      break;
+    case 'state':
+      if (!r) break;
+      if (m.state === 'end') B.phase = 'end';
+      else if (m.state === 'results') B.phase = 'results';
+      else if (m.state === 'title') { B.phase = 'done'; B.doneAt = realT; }
+      break;
+    case 'final': B.final = m; break;
+    case 'saved': B.saved = m; store.reload(); break;
+    case 'refresh': store.reload(); B.replay = null; B.card = 0; break;
+    case 'live': B.liveMsg = m; B.liveMsgAt = realT; break;
   }
-  panel(ctx, 290, 182, 176, 74);
-  text(ctx, 'PLAYS TODAY ' + (today.plays || 0), 378, 192, { color: P.white, align: 'center' });
-  const fastest = today.runs.filter(r => r.avgMs > 0 && r.hits >= 8).sort((a, b) => a.avgMs - b.avgMs)[0];
-  if (fastest) text(ctx, 'FASTEST ' + fastest.name + ' ' + fastest.avgMs + 'MS', 378, 206, { color: P.sky4, align: 'center' });
-  const at = store.allTime()[0];
-  if (at) text(ctx, 'ALL-TIME ' + at.name + ' ' + at.score, 378, 220, { color: P.sky4, align: 'center' });
-  text(ctx, 'SAME 15 PEEKS FOR EVERYONE', 378, 238, { color: P.sky3, align: 'center' });
 }
-if (BOARD) {
-  store.listen(m => {
-    if (m.type === 'live') { live = m; liveAt = realT; boardState = 'play'; }
-    if (m.type === 'state') boardState = m.state;
+
+function boardUpdate(dt) {
+  realT += dt;
+  const r = B.live;
+  if (r) {
+    ageEffects(r, dt);
+    // back to the replay when the player has left, or when the game window went quiet mid-run
+    const quiet = realT - B.lastMsg;
+    const over = B.phase === 'done' ? realT - B.doneAt > 5 : B.phase === 'results' ? quiet > 60 : quiet > 6;
+    if (over) { B.live = null; B.phase = 'idle'; B.replay = null; B.card = 0; }
+  }
+  if (!B.live) idleUpdate(dt);
+}
+
+// ---- idle: replay today's #1 (or the bot demo before anyone has played) ----
+function makeReplay() {
+  const g = store.getDay(day()).ghost;
+  if (!g || !g.ts || g.ts.length < 2) return null;
+  const r = newRun(day());
+  r.ghost = null; r.src = g; r.si = 0; r.ci = 0; r.li = 0;
+  return r;
+}
+
+function samplePos(r, ms) {
+  const g = r.src;
+  while (r.si + 1 < g.ts.length && g.ts[r.si + 1] <= ms) r.si++;
+  let x = g.xs[r.si], y = g.ys[r.si];
+  if (r.si + 1 < g.ts.length) {
+    const k = clamp((ms - g.ts[r.si]) / (g.ts[r.si + 1] - g.ts[r.si]), 0, 1);
+    x += (g.xs[r.si + 1] - x) * k; y += (g.ys[r.si + 1] - y) * k;
+  }
+  return { x, y };
+}
+
+function replayStep(r, dt) {
+  r.gt += dt;
+  const g = r.src, ms = r.gt * 1000;
+  // clicks first, each at its own time and spot, so the replay hits what the #1 hit
+  while (r.ci < g.clicks.length && g.clicks[r.ci] <= ms) {
+    const cms = g.clicks[r.ci], p = samplePos(r, cms), t = cms / 1000;
+    r.core.update(t, p.x, p.y);
+    if (t >= r.core.lockUntil) r.recoil = 0.07;
+    r.core.click(t, g.cx ? g.cx[r.ci] : p.x, g.cy ? g.cy[r.ci] : p.y);
+    r.ci++;
+  }
+  const p = samplePos(r, ms);
+  r.core.update(r.gt, p.x, p.y);
+  drainEvents(r);
+  B.px = p.x; B.py = p.y;
+  ageEffects(r, dt);
+}
+
+// the score the #1 really had at this moment (the leaderboard number, even if a replayed bonus differs)
+function replayScore(r) {
+  const log = r.src.log, ms = r.gt * 1000;
+  if (!log || !log.length) return r.core.score;
+  while (r.li + 1 < log.length && log[r.li + 1][0] <= ms) r.li++;
+  return log[r.li][1];
+}
+
+function idleUpdate(dt) {
+  if (B.card > 0) {
+    B.card -= dt;
+    if (B.card <= 0) B.replay = null;
+    return;
+  }
+  if (!B.replay) B.replay = makeReplay();
+  const r = B.replay;
+  if (!r) { updateDemo(dt); return; }
+  replayStep(r, dt);
+  const g = r.src;
+  if (r.core.over || r.gt * 1000 > g.ts[g.ts.length - 1] + 1200) B.card = 4;
+}
+
+// ---- drawing ----
+function renderBoard() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = P.navy; ctx.fillRect(0, 0, BW, BH);
+  dither(ctx, 0, 0, BW, 32, P.ink, 0.4);
+  text(ctx, 'HOLD THE ANGLE', 8, 7, { scale: 3, color: P.white, outline: P.ink, shadow: P.ink });
+  const mode = B.live ? 'live' : B.replay ? 'replay' : 'demo';
+  const blink = Math.floor(realT * 2) % 2 === 0;
+  if (mode === 'live') {
+    if (blink) { ctx.fillStyle = P.red; ctx.fillRect(MIRROR.x + W - 62, 13, 8, 8); }
+    text(ctx, 'LIVE', MIRROR.x + W, 11, { scale: 2, color: P.white, outline: P.ink, align: 'right' });
+  } else if (mode === 'replay') {
+    text(ctx, "#1 REPLAY", MIRROR.x + W, 11, { scale: 2, color: P.pink, outline: P.ink, align: 'right' });
+  } else {
+    text(ctx, 'DEMO', MIRROR.x + W, 11, { scale: 2, color: P.gold, outline: P.ink, align: 'right' });
+  }
+  text(ctx, day(), SIDE.x + SIDE.w, 15, { color: P.sky4, align: 'right' });
+
+  drawInto(mirrorCtx, () => drawMirror(mode));
+  ctx.fillStyle = P.ink; ctx.fillRect(MIRROR.x - 2, MIRROR.y - 2, W + 4, H + 4);
+  ctx.fillStyle = mode === 'live' ? P.white : P.sky4; ctx.fillRect(MIRROR.x - 1, MIRROR.y - 1, W + 2, H + 2);
+  ctx.drawImage(mirror, MIRROR.x, MIRROR.y);
+  drawSide();
+  drawStrip(mode);
+}
+
+function drawMirror(mode) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (mode === 'live') {
+    const r = B.live;
+    drawWorld(r, { ping: B.phase === 'play' });
+    if (B.phase === 'play' || B.phase === 'count') drawGhost(r);
+    drawHUD(r);
+    drawPlayerCross(r, B.px, B.py);
+    if (B.phase === 'count') {
+      text(ctx, 'GET READY', W / 2, 96, { scale: 4, color: P.white, outline: P.ink, align: 'center' });
+      text(ctx, 'NEW PLAYER UP', W / 2, 136, { scale: 2, color: P.gold, outline: P.ink, align: 'center' });
+    }
+    if (B.phase === 'end' || B.phase === 'results' || B.phase === 'done') drawBoardResult();
+  } else if (mode === 'replay') {
+    const r = B.replay, g = r.src;
+    drawWorld(r, {});
+    drawHUD(r, { score: replayScore(r), label: "TODAY'S #1 " + g.name + ' - REPLAY' });
+    drawPlayerCross(r, B.px, B.py, P.pink);
+    if (B.card > 0) {
+      dither(ctx, 0, 0, W, H, P.ink, 0.55);
+      text(ctx, "TODAY'S #1", W / 2, 70, { scale: 2, color: P.pink, outline: P.ink, align: 'center' });
+      text(ctx, g.name, W / 2, 92, { scale: 5, color: P.gold, outline: P.ink, shadow: P.ink, align: 'center' });
+      text(ctx, g.score, W / 2, 136, { scale: 3, color: P.white, outline: P.ink, align: 'center' });
+      if (blink()) text(ctx, 'CAN YOU BEAT IT?', W / 2, 176, { scale: 2, color: P.white, outline: P.ink, align: 'center' });
+    }
+  } else {
+    drawWorld(demo, {});
+    if (demo) crosshair(ctx, demo.st.x, demo.st.y - (demo.recoil > 0 ? 1 : 0), P.gold, { outline: true, dotted: true });
+    dither(ctx, 0, 0, W, 40, P.navy, 0.5);
+    text(ctx, 'NO #1 YET TODAY', W / 2, 8, { scale: 2, color: P.pink, outline: P.ink, align: 'center' });
+    text(ctx, 'STEP UP AND SET THE BAR', W / 2, 26, { color: P.white, outline: P.ink, align: 'center' });
+  }
+}
+
+const blink = () => Math.floor(realT * 2) % 2 === 0;
+
+function drawBoardResult() {
+  dither(ctx, 0, 0, W, H, P.ink, 0.5);
+  const f = B.final;
+  panel(ctx, 110, 50, 260, 170);
+  if (!f) { text(ctx, 'GAME OVER', W / 2, 120, { scale: 3, color: P.white, outline: P.ink, align: 'center' }); return; }
+  text(ctx, f.reason === 'down' ? 'TAKEN DOWN' : 'TIME!', W / 2, 62, { scale: 2, color: f.reason === 'down' ? P.coral : P.gold, outline: P.ink, align: 'center' });
+  text(ctx, f.score, W / 2, 84, { scale: 5, color: P.white, outline: P.ink, align: 'center' });
+  text(ctx, f.tier || '', W / 2, 126, { color: P.sky4, align: 'center' });
+  if (f.ms) text(ctx, 'AVG REACTION ' + f.ms + 'MS', W / 2, 140, { color: P.white, align: 'center' });
+  if (f.ghostName) text(ctx, f.beat ? 'BEAT #1 ' + f.ghostName + '!' : 'BEHIND #1 ' + f.ghostName, W / 2, 154, { color: f.beat ? P.green : P.pink, align: 'center' });
+  let line = '', col = P.white;
+  if (B.saved && B.saved.rank) { line = B.saved.name + ' IS #' + B.saved.rank + ' TODAY'; col = B.saved.rank === 1 ? P.gold : P.white; }
+  else if (f.entering) line = 'TODAY #' + f.rank + ' - ENTERING TAG...';
+  else if (f.score > 0) line = 'TODAY #' + f.rank;
+  // long lines drop to the small font so they stay inside the panel
+  if (line) text(ctx, line, W / 2, 176, { scale: textWidth(line, 2) > 250 ? 1 : 2, color: col, outline: P.ink, align: 'center' });
+  if (B.saved && B.saved.rank === 1 && blink()) text(ctx, 'NEW #1!', W / 2, 198, { scale: 2, color: P.gold, outline: P.ink, align: 'center' });
+}
+
+function drawSide() {
+  const { x, y, w, h } = SIDE, cx = x + w / 2;
+  panel(ctx, x, y, w, h);
+  text(ctx, "TODAY'S BEST", cx, y + 6, { color: P.gold, align: 'center' });
+  const today = store.getDay(day());
+  today.runs.slice(0, 10).forEach((row, i) => {
+    const ry = y + 20 + i * 16;
+    const me = B.saved && row.at === B.saved.at && row.name === B.saved.name;
+    if (me) { ctx.fillStyle = P.navyL; ctx.fillRect(x + 2, ry - 2, w - 4, 15); }
+    text(ctx, '#' + (i + 1), x + 6, ry + 4, { color: i === 0 ? P.gold : P.sky3 });
+    text(ctx, row.name, x + 28, ry, { scale: 2, color: me ? P.gold : i === 0 ? P.gold : P.white });
+    text(ctx, row.score, x + w - 6, ry + 4, { color: P.white, align: 'right' });
   });
+  if (!today.runs.length) {
+    text(ctx, 'BE THE', cx, y + 70, { scale: 2, color: P.white, align: 'center' });
+    text(ctx, 'FIRST!', cx, y + 90, { scale: 2, color: P.gold, align: 'center' });
+  }
+  ctx.fillStyle = P.navyL; ctx.fillRect(x + 6, y + 184, w - 12, 1);
+  text(ctx, 'PLAYS TODAY ' + (today.plays || 0), cx, y + 190, { color: P.white, align: 'center' });
+  // spam clicking hits fast but scores almost nothing, so only real runs count as the fastest
+  const fastest = today.runs.filter(r => r.avgMs > 0 && r.hits >= 8 && r.score >= FAST_MIN).sort((a, b) => a.avgMs - b.avgMs)[0];
+  if (fastest) text(ctx, 'FASTEST ' + fastest.name + ' ' + fastest.avgMs + 'MS', cx, y + 204, { color: P.sky4, align: 'center' });
+  const at = store.allTime()[0];
+  if (at) text(ctx, 'ALL-TIME ' + at.name + ' ' + at.score, cx, y + 218, { color: P.sky4, align: 'center' });
+  text(ctx, 'SAME 15 PEEKS', cx, y + 240, { color: P.sky3, align: 'center' });
+  text(ctx, 'FOR EVERYONE TODAY', cx, y + 250, { color: P.sky3, align: 'center' });
 }
+
+function drawStrip(mode) {
+  // the rules, big, so the line learns the game while it waits
+  const steps = ['AIM AT THE CORNER', 'WAIT', 'CLICK WHEN THEY PEEK'];
+  const sw = steps.reduce((a, s) => a + textWidth(s, 2), 0) + 2 * 34;
+  let x = Math.round(BW / 2 - sw / 2);
+  steps.forEach((s, i) => {
+    text(ctx, s, x, 314, { scale: 2, color: i === 2 ? P.gold : P.white, outline: P.ink });
+    x += textWidth(s, 2);
+    if (i < 2) { text(ctx, '>', x + 11, 314, { scale: 2, color: P.gold, outline: P.ink }); x += 34; }
+  });
+  text(ctx, 'DECOYS COST POINTS. 3 HITS AND YOU ARE OUT.', MIRROR.x, 338, { color: P.cloud2 });
+  let info;
+  if (mode === 'live') info = B.live.lastMs ? 'LAST HIT ' + B.live.lastMs + 'MS' : 'NOW PLAYING';
+  else if (mode === 'replay') info = 'WATCH HOW #1 HOLDS THE ANGLES';
+  else info = 'YOUR TURN NEXT?';
+  text(ctx, info, MIRROR.x + W, 338, { color: mode === 'live' ? P.gold : P.pink, align: 'right' });
+  if (!B.live && B.liveMsg && realT - B.liveMsgAt < 2) {
+    // this screen was opened mid-run: it cannot mirror it, but it can show the score
+    text(ctx, 'LIVE NOW: ' + B.liveMsg.score, SIDE.x + SIDE.w / 2, 338, { color: P.white, align: 'center' });
+  }
+}
+
+if (BOARD) store.listen(boardMsg);
 
 // ---------- loop ----------
 function frame(now) {
   if (manual) { if (BOARD) renderBoard(); else render(); requestAnimationFrame(frame); return; }
   const dt = Math.min(0.1, (now - lastNow) / 1000);
   lastNow = now;
-  if (BOARD) { realT += dt; renderBoard(); }
+  if (BOARD) { boardUpdate(dt); renderBoard(); }
   else { update(dt); render(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // ---------- test hooks ----------
+// JS heap in MB where the browser reports it (Chrome only, non-standard), else null
+function heapMB() {
+  const used = performance['memory']?.['usedJSHeapSize'];
+  return used ? +(used / 1e6).toFixed(1) : null;
+}
+
+// Hooks for the playtest and soak tools, called from the browser console, so the IDE sees no callers.
+// noinspection JSUnusedGlobalSymbols
 window.__hta = {
   get state() { return state; },
   get run() { return run; },
   get res() { return res; },
   get mouse() { return mouse; },
+  get board() { return B; },
+  paceResult: null,
   setSlow(n) { SLOW = Math.max(1, n); },
   // step mode for playing through screenshots: time moves only here, input still comes from real mouse events
   advance(sec = 0.1, fps = 60) {
     if (!manual) { manual = true; simNow = performance.now(); lastNow = simNow; lastInput = simNow; }
     const n = Math.max(1, Math.round(sec * fps));
-    for (let i = 0; i < n; i++) { simNow += 1000 / fps; lastNow = simNow; if (BOARD) { realT += 1 / fps; renderBoard(); } else { update(1 / fps); render(); } }
+    for (let i = 0; i < n; i++) { simNow += 1000 / fps; lastNow = simNow; if (BOARD) { boardUpdate(1 / fps); renderBoard(); } else { update(1 / fps); render(); } }
     return { state, gt: run ? +run.gt.toFixed(3) : null, score: run ? run.core.score : null };
   },
   realtime() { manual = false; lastNow = performance.now(); },
@@ -720,12 +966,12 @@ window.__hta = {
       const w = performance.now() - t0;
       R.frames++; R.worst = Math.max(R.worst, +w.toFixed(1));
       if (w > 8) R.over8++; if (w > 16) R.over16++; if (gap > 50) R.gaps50++;
-      if (R.frames >= frames) { clearInterval(id); R.done = true; R.heapMB = performance.memory && +(performance.memory.usedJSHeapSize / 1e6).toFixed(1); }
+      if (R.frames >= frames) { clearInterval(id); R.done = true; R.heapMB = heapMB(); }
     }, 16);
     return 'started';
   },
   soak(n = 5, policy = 'good', draw = 'none') {
-    const t0 = performance.now(), heap0 = performance.memory ? performance.memory.usedJSHeapSize : 0;
+    const t0 = performance.now(), heap0 = heapMB();
     const scores = []; let frames = 0, worst = 0, worstAt = null; const slow = [];
     for (let k = 0; k < n; k++) {
       goTitle(); update(0.016); render();
@@ -754,8 +1000,8 @@ window.__hta = {
       soakN++;
     }
     goTitle();
-    const ms = performance.now() - t0, heap1 = performance.memory ? performance.memory.usedJSHeapSize : 0;
+    const ms = performance.now() - t0, heap1 = heapMB();
     return { runs: n, total: soakN, ms: Math.round(ms), msPerFrame: +(ms / frames).toFixed(3), worstFrameMs: +worst.toFixed(1),
-      heapMB: [+(heap0 / 1e6).toFixed(1), +(heap1 / 1e6).toFixed(1)], scores, worstAt, slow: slow.slice(0, 30) };
+      heapMB: [heap0, heap1], scores, worstAt, slow: slow.slice(0, 30) };
   },
 };

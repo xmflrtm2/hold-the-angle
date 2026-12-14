@@ -3,10 +3,9 @@ let ac = null, master = null, noiseBuf = null;
 let muted = false;
 
 export function initAudio() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  ac = new AC();
+  if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
+  if (!window.AudioContext) return;
+  ac = new AudioContext();
   master = ac.createGain();
   master.gain.value = 0.55;
   const comp = ac.createDynamicsCompressor();
@@ -40,7 +39,7 @@ function tone(type, f0, f1, dur, vol = 0.3, { at = 0, attack = 0.004, pan = 0 } 
   o.start(t); o.stop(t + attack + dur + 0.05);
 }
 
-function noise(dur, vol, { at = 0, type = 'bandpass', f = 1200, q = 1, f1 = null, pan = 0, attack = 0.002 } = {}) {
+function noise(dur, vol, { at = 0, type = 'bandpass', f = 1200, q = 1, f1 = 0, pan = 0, attack = 0.002 } = {}) {
   if (!ac || muted) return;
   const t = ac.currentTime + at;
   const s = ac.createBufferSource(); s.buffer = noiseBuf;

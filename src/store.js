@@ -6,12 +6,22 @@ import { todayKey } from './core.js';
 const KEY = 'hta.v1';
 const MAX_DAY = 50;
 
+// The title screen and the second screen read the board every frame, so parsing is cached.
+// Another window (the second screen) learns about a save through the 'storage' event.
+let cache = null;
 function load() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+  if (cache) return cache;
+  try { cache = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { cache = {}; }
+  return cache;
 }
 function save(db) {
+  cache = db;
   try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { console.warn('save failed', e); }
 }
+if (typeof addEventListener === 'function') {
+  addEventListener('storage', e => { if (e.key === KEY || e.key === null) cache = null; });
+}
+export function reload() { cache = null; }
 
 export function getDay(day = todayKey()) {
   const db = load();
