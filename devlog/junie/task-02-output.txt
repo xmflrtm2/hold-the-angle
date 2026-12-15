@@ -1,0 +1,119 @@
+# Junie run 2 (2026-12-15): README draft
+Junie CLI 26.12.1 through JetBrains Air, task text in task-02-readme.md. Terminal output below with colour codes removed.
+
+Authenticated successfully
+I'm opening the files the task mentions so I can see what they contain before making any changes.
+- Found "**/*" 
+devlog\junie\task-02-output.txt
+devlog\junie\task-02-readme.md
+.gitignore
+.idea\.gitignore
+.idea\encodings.xml
+...
+53 files more
+- Opened file
+package.json
+The package.json file was opened, and it was retrieved successfully.
+- Opened file
+AI_SHOWCASE.md
+The AI workflow notes file was opened, showing a running record of how the Hold the Angle game is being built with an AI coding agent and JetBrains tools.
+- Opened file
+src\core.js
+The file core.js was opened, showing 374 lines of game rules and scoring code, though part of the output was truncated.
+- Found "**/*" 
+devlog\junie\task-02-output.txt
+devlog\junie\task-02-readme.md
+.gitignore
+.idea\.gitignore
+.idea\encodings.xml
+...
+53 files more
+- Opened file
+src\store.js
+The store.js file was opened and its full contents were displayed, showing 83 lines.
+- Opened file
+index.html
+The index.html file was opened, showing the page setup for the "Hold the Angle" game.
+- Opened file
+tools\serve.mjs
+The tool file was opened, showing a 31-line static server script, though part of its content was truncated in the output.
+- Opened file
+src\main.js
+The main.js file was opened in full, showing 1008 lines, though a large middle portion was truncated in the output.
+- Opened file
+.run\Game.run.xml
+The Game run configuration file was opened, and it contains a JavaScript debug configuration named "Game" pointing to a localhost URL.
+- Opened file
+.run\Serve (booth server).run.xml
+The run configuration file for the "Serve (booth server)" npm task was opened and displayed, showing it runs the "serve" script.
+- Opened file
+.run\Balance sim.run.xml
+The run configuration file "Balance sim" was opened, showing it is set to run the "sim" script through npm.
+- Opened file
+.run\Second screen.run.xml
+The file "Second screen.run.xml" was opened, showing a run configuration for a JavaScript debug target.
+- Opened file
+devlog\junie\task-02-readme.md
+The task file for writing the README was opened, containing instructions to create an English README with eight specified sections, grounded only in facts from the repository code.
+- Opened file
+.run\Booth (server + game + second screen).run.xml
+The run configuration file was opened, showing a compound configuration that launches the booth server, game, and second screen together.
+- Opened file
+tools\sim.mjs
+The file tools/sim.mjs was opened, showing a balance-check script that runs every bot policy over multiple simulated days and prints averaged results.
+! Running: npm run sim
+- Opened file
+devlog\shots\03-run2-midrun-vs-ghost.jpg
+The image file was opened and returned by the tool.
+- Opened file
+devlog\shots\17-board-live-mirror.jpg
+The image file "17-board-live-mirror.jpg" was opened and returned by the tool.
+- npm run sim
+| > sim
+| ...
+| +---------+-----------+--------+------+------+------+-------+-------+------+--------+-------+------+---------+------+
+| course length 57.7 s, targets 17 types { peek: 4, wide: 3, crouch: 2, double: 2, decoy: 4 }
+The simulation ran successfully with exit code 0, producing a results table that scores eight bots, with 'pro' scoring highest (3937.6) and 'idle' scoring 0 over a 57.7-second course with 17 targets.
+I confirmed that both screenshots match the game: 03 shows a run against the ghost and 17 shows the live second-screen board, and the sim reports a 57.7 s course with 17 targets across 15 events. Next I'll review the headers in the art, audio, and test files and the .gitignore.
+! Running: npm test; node --version
+- Opened file
+src\art.js [1 - 111]
+The file art.js was opened at line 1, showing its initial lines of code with the rest of the file truncated.
+- Opened file
+src\audio.js
+The audio.js file was opened and displayed from line 1, showing 82 lines total.
+- Opened file
+.gitignore
+The .gitignore file was opened.
+- npm test; node --version
+| > test
+| ...
+| ? duration_ms 1721.1141
+| v26.15.0
+All 9 tests across the two suites passed with no failures, and the Node.js version was reported as v26.15.0.
+- Opened file
+IDEAS.md
+The IDEAS.md file was opened, showing a brief for a Cloud9 booth mini-game hackathon entry with a target submission date of December 31 and a deadline of January 13, 2027. Its contents are not summarized here, per the file-open rule.
+- Edited files
+Created README.md
+The README.md file was created with 111 lines covering the game overview, controls, scoring, booth setup, tests, project layout, and build history. The previous step noted that the IDEAS.md design notes were the last input needed before writing this file.
+- TASK RESULT
+I wrote `README.md` (111 lines, English) with the eight sections in your order; no other file was changed. I ran `npm test` (9 of 9 pass on Node v26.15.0) and `npm run sim` to back up the numbers.
+### Changes
+- **Screenshots:** `devlog/shots/03-run2-midrun-vs-ghost.jpg` (run in progress) and `devlog/shots/17-board-live-mirror.jpg` (second screen); I opened both to check.
+- **How to play:** the scoring table uses the numbers from `RULES` in `src/core.js`. Operator keys come from the keydown handler in `src/main.js`: F (fullscreen), M (sound), and Ctrl+Alt+R pressed twice within 2.5 s to clear today's board.
+- **Hackathon name:** it appears once, with no logos and no claim of affiliation. There is no license section.
+- **Left out on purpose:** the `?slow` and `?day` URL options, the score tiers and the browser-console test hooks. They exist but are not for players or booth staff.
+### Verification
+- I checked every statement against the code in the repository.
+### Notes
+- **Statements I was unsure about:**
+  - "About a minute": each day's course length varies. My only figure is 57.7 s for the one course `npm run sim` prints.
+  - "17 thieves on every course": worked out from the fixed type mix in `src/core.js`; the sim shows 17 for its course.
+  - "Hold still": the code only checks where the crosshair is when the thief first shows.
+  - Both windows must be in the same browser: inferred from how `BroadcastChannel` and `localStorage` work; I did not test two browsers.
+  - The `.run/` configurations have not been opened in WebStorm; `AI_SHOWCASE.md` only describes running them from Rider.
+  - No Node.js version is given in `package.json`, so the README just says "Node.js".
+  - The Air and Junie lines repeat only what `AI_SHOWCASE.md` says. I named the agent Claude Code because that file does.
+# FILES
+Created README.md

@@ -10,8 +10,8 @@ It is the raw material for the final AI showcase write-up, so it only lists thin
 - **Junie CLI** (26.12.1), routed through **JetBrains Air CLI** (3.2.0) with the hackathon AI Ultimate licence: takes self-contained tasks
   written as small briefs in `devlog/junie/`; its full terminal output is kept next to each brief.
 
-## Run it from Rider
-Open the folder in Rider and pick a run configuration (they live in `.run/`, so they come with the repo):
+## Run it from WebStorm (or Rider)
+Open the folder in WebStorm or Rider and pick a run configuration (they live in `.run/`, so they come with the repo):
 - `Booth (server + game + second screen)` starts the local server and opens the game and the second-screen board.
 - `Serve (booth server)`, `Game`, `Second screen`, `Balance sim` run the pieces one by one.
 
@@ -49,3 +49,14 @@ Open the folder in Rider and pick a run configuration (they live in `.run/`, so 
 - Setup lesson: on Windows PowerShell 5.1, a task passed as an argument broke on embedded double quotes, and a
   background run without a stdin pipe crashed in Junie's piped-input check. Piping the brief into `junie` on stdin
   fixed both.
+
+### 2026-12-15: Junie drafts the README
+- Brief: `devlog/junie/task-02-readme.md` (every fact must come from the code; no invented keys or numbers; list
+  anything it was unsure of). Output: `devlog/junie/task-02-output.txt`. Cost: 0.70 AI credits.
+- Junie read the game, server, store, run configurations and this file, ran `npm test` and `npm run sim`, opened the
+  two screenshots it chose, and wrote a 111-line `README.md`. It listed seven statements it was unsure of.
+- Review by the other agent: checked the scoring table against `RULES`, the keys and touch behaviour against the input
+  handlers, the reset timers against `TIMEOUT`, and the tag rule (`rank <= 10 && score > 0`). All matched. Two edits:
+  the run length, which Junie had taken from a single course, was measured over 365 daily courses (52 to 63 s, always
+  17 thieves); and the credits line now says a developer made the game with the agent rather than the agent alone.
+
