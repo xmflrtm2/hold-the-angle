@@ -1,12 +1,14 @@
 <component name="InspectionProjectProfileManager">
   <profile version="1.0">
     <option name="myName" value="Project Default" />
-    <!-- src/art.js draws sprites from rows of letters ('okkkkkko'), which are not words -->
     <inspection_tool class="GrazieInspectionRunner" enabled="true" level="WARNING" enabled_by_default="true">
       <scope name="Sprite data" level="WARNING" enabled="false" />
     </inspection_tool>
     <inspection_tool class="SpellCheckingInspection" enabled="true" level="TYPO" enabled_by_default="true">
       <scope name="Sprite data" level="TYPO" enabled="false" />
+      <option name="processCode" value="true" />
+      <option name="processLiterals" value="true" />
+      <option name="processComments" value="true" />
     </inspection_tool>
   </profile>
 </component>

@@ -1,0 +1,63 @@
+# Junie run 1 (2026-12-15): tests for src/core.js
+Junie CLI 26.12.1 through JetBrains Air, task text in task-01-core-tests.md. Terminal output below with colour codes removed.
+
+Authenticated successfully
+- Opened file
+package.json
+The package.json file was opened, and it is confirmed to be the file defining the project's scripts and configuration.
+- Opened file
+src\core.js
+The file core.js was opened and displayed, containing 374 lines of game rules, course, and scoring code, with a portion of the content truncated in the output.
+I'm checking whether the reshuffle loop's 2000-try cap can leave a bag that breaks the adjacency rule, and whether the peek-then-bag start can produce repeats, by testing the bag positions and measuring how often the cap is reached.
+- Opened file
+tools\sim.mjs
+The file tools/sim.mjs was opened, showing a balance-check script that simulates all bot policies over multiple days' courses and prints averaged results.
+I'm writing tests that build 1000 consecutive day keys and check the duration bounds, which I've worked out at roughly 34 to 100 seconds for 15 events. Next I'll add checks for event order and thief and decoy counts, then measure whether spam4 scores fall well below casual before picking a threshold.
+! Running: Measure-Command { node tools/sim.mjs 20 | Out-Host } | Select-Object TotalSeconds
+- Measure-Command { node tools/sim.mjs 20 | Out-Host } | Select-Object TotalSeconds
+| +---------+-----------+--------+------+------+------+-------+-------+------+--------+-------+------+---------+------+
+| ...
+| ------------
+| 3.4690804
+The simulation ran successfully with exit code 0, producing a results table of scores for eight bot types over a 57.7-second course, with the "pro" bot scoring highest (3936.1) and the "idle" bot scoring zero.
+- Edited files
+Updated package.json
+The package.json file was updated to add a "test" script that runs the tests in the tests/ directory.
+- Edited files
+Created tests\core.test.mjs
+A test file containing rule-checking tests for the game's course generation and simulation logic was created, consisting of 129 lines.
+! Running: node --version; Measure-Command { npm test | Out-Host } | Select-Object TotalSeconds
+- node --version; Measure-Command { npm test | Out-Host } | Select-Object TotalSeconds
+| v26.15.0
+| ...
+| ------------
+| 10.6018311
+The test suite ran with exit code 0 and completed in about 10.6 seconds, though the visible portion of the output shows only the first tests and a duration of roughly 1.9 seconds for the test run itself.
+All 9 tests passed under `npm test`, with the runner reporting about 1.9 s against a 10.6 s wall clock. Next I'm running the test runner directly and timing it to see how much of the gap is npm's overhead.
+! Running: Measure-Command { node --test tests/ | Out-Null } | Select-Object TotalSeconds
+- Measure-Command { node --test tests/ | Out-Null } | Select-Object TotalSeconds
+| TotalSeconds
+| ------------
+| 1.9976119
+The test suite in the tests directory was run with Node and completed successfully with exit code 0, taking about 2.0 seconds.
+- TASK RESULT
+I added tests for the game rules in `src/core.js`, and `npm test` passes all 9 of them (Node v26.15.0). No test turned up a real bug, and nothing under `src/` was changed.
+### Changes
+- **New file `tests/core.test.mjs`**: uses only `node:test` and `node:assert/strict`, and adds no dependencies.
+  - **`makeCourse` determinism:** the same seed gives an identical course (tried with several seeds). Different seeds give different courses, and all 1,000 day keys produce distinct courses.
+  - **Ordering rules, over 1,000 consecutive day keys:**
+    - Events 1 and 2 are always `peek`.
+    - Events 3 and 4 are one `peek` and one `wide`.
+    - From event 3 onward, no type appears twice in a row.
+    - Events 3?15 always have the same mix of types.
+  - **Course length and thieves, same 1,000 courses:** every `duration` is between 20 s and 150 s and every event has at least one thief. Each `double` event has exactly two thieves, decoys appear only in `decoy` events, events are in time order without overlapping, and the course ends after its last event.
+  - **Extra check:** two events in a row never use the same corner.
+  - **`simulate` determinism:** the same course, bot and seed give identical results for `good`, `casual` and `spam4`. Running a simulation also leaves the course object unchanged.
+  - **Balance over 20 courses:** I used the same day keys and seeds as `tools/sim.mjs`. `good` averages more than `casual`, and `spam4` averages less than a quarter of `casual`. `idle` ends with `reason === 'down'` on every course, losing all 3 hearts and scoring 0.
+- **`package.json`**: added the script `"test": "node --test tests/"`.
+### Verification
+- In `npm test`, all 9 tests pass (0 failed). The test runner itself takes about 1.9 s. `npm test` took 10.6 s in total, but running `node --test tests/` directly took about 2.0 s, so the extra time is npm's own startup.
+- For reference, a 20-day run of `tools/sim.mjs` gave these averages: `good` about 3514, `casual` about 2463, `spam4` about 215, and `idle` down on 100% of courses. That leaves plenty of room under each balance threshold.
+# FILES
+Created tests\core.test.mjs
+Updated package.json

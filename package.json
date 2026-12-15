@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "serve": "node tools/serve.mjs",
-    "sim": "node tools/sim.mjs 40"
+    "sim": "node tools/sim.mjs 40",
+    "test": "node --test tests/"
   }
 }

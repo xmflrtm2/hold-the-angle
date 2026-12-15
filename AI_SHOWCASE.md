@@ -6,7 +6,9 @@ It is the raw material for the final AI showcase write-up, so it only lists thin
 ## Tools
 - **Claude Code** (agent): writes the game code, plays the game through a browser to test it, runs the bot and soak tests.
 - **JetBrains Rider 2026.1**: project inspections (headless `inspect.bat` and in the IDE), run/debug configurations in `.run/`.
-- Planned: **Junie** and **JetBrains Air** once the hackathon licences arrive.
+- **JetBrains WebStorm 2026.3.1** with the bundled **Air** plugin: the project is opened and run from here (licensed with the hackathon All Products Pack).
+- **Junie CLI** (26.12.1), routed through **JetBrains Air CLI** (3.2.0) with the hackathon AI Ultimate licence: takes self-contained tasks
+  written as small briefs in `devlog/junie/`; its full terminal output is kept next to each brief.
 
 ## Run it from Rider
 Open the folder in Rider and pick a run configuration (they live in `.run/`, so they come with the repo):
@@ -31,3 +33,19 @@ Open the folder in Rider and pick a run configuration (they live in `.run/`, so 
 - Playtesting by the agent found a design issue the bots did not flag: one day's course had three decoy
   peeks in a row. The course generator now reshuffles until no type repeats back to back
   (checked over 3,650 generated days).
+
+### 2026-12-15: Junie writes the rule tests
+- Brief: `devlog/junie/task-01-core-tests.md` (tests for `src/core.js` with only `node:test`, no source changes,
+  report real bugs instead of fixing them). Output: `devlog/junie/task-01-output.txt`.
+- Junie read the course generator and the bot simulator, measured the simulator's runtime and score spread before
+  picking thresholds, then wrote `tests/core.test.mjs` (9 tests) and the `npm test` script. Cost: 0.37 AI credits.
+- What it covers: same seed gives the same course; the ordering rules over 1,000 day keys (warm-up peeks, events 3-4
+  are one peek and one wide, no type twice in a row, fixed type mix); no corner twice in a row; event timing never
+  overlaps; the simulator is deterministic and does not mutate the course; balance (good beats casual, the
+  4-clicks-a-second spam bot scores under a quarter of casual, an idle player always goes down).
+- Review by the other agent: read every test, ran the suite (9/9 pass, 1.9 s), then checked that the tests can fail.
+  In a throwaway copy of the code it removed the ordering rule (the ordering test failed) and made spamming free
+  (the balance test failed with "spam4 3810.9 should be far below casual 2579.25"). The tests were merged as written.
+- Setup lesson: on Windows PowerShell 5.1, a task passed as an argument broke on embedded double quotes, and a
+  background run without a stdin pipe crashed in Junie's piped-input check. Piping the brief into `junie` on stdin
+  fixed both.
