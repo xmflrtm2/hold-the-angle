@@ -118,3 +118,8 @@ Open the folder in WebStorm or Rider and pick a run configuration (they live in 
   a crosshair that aims at the same spot), so the ghost is shown in the rookie's run, where the tag sits alone at
   the corner; the decoy is too small and quick at full speed, so it is shown slowed, closer and held for a moment.
 - No AI voice and no stock music: captions only, and every sound in the video is the game's.
+- The JetBrains part of the video is three cards built only from numbers in the logs: the shared WebStorm run
+  configs and Rider's 94 -> 11 inspection pass; Junie's three briefs through JetBrains Air (9 rule tests, the
+  README, 7 sound tests, 1.64 AI credits in all); and the planted-bug checks (spam made free -> balance test failed
+  at 3811 vs 2579; three sound bugs, all caught; 16 of 16 tests pass). Driving the WebStorm window for live footage
+  did not work: its menus did not take the agent's clicks, so the agent stopped rather than hold the screen.

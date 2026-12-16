@@ -216,17 +216,35 @@ def build_edit():
         ('NO FRAME OVER 20 MS IN REAL-SPEED TESTS', 1, 120),
         ('RUNS OFFLINE: ONE PC, TWO WINDOWS', 1, 138),
         ('EVERY PIXEL AND EVERY SOUND IS MADE IN CODE', 1, 156)]))
-    # built with JetBrains (the IDE shots go here when they exist)
-    E.append(dict(kind='card', dur=11, bg=('title', 'g', 200), lines=[
+    # built with JetBrains: what each tool did, with the numbers from the logs
+    E.append(dict(kind='card', dur=7.5, bg=('run', 'g', heads[6] + 60), lines=[
         ('BUILT WITH JETBRAINS', 2, 40),
-        ('*WEBSTORM*: RUN CONFIGS START THE BOOTH IN ONE CLICK', 1, 84),
-        ('*JUNIE*, RUN FROM *JETBRAINS AIR*, WROTE THE RULE TESTS,', 1, 102),
-        ('THE README AND THE SOUND TESTS', 1, 114),
-        ('EVERY AI CHANGE REVIEWED; THE TESTS PROVEN', 1, 132),
-        ('BY BREAKING THE CODE ON PURPOSE', 1, 144),
-        ('ONE DEVELOPER WITH AI AGENTS: CLAUDE CODE AND JUNIE', 1, 168)]))
+        ('*WEBSTORM* RUN CONFIGS, SHARED IN THE REPO:', 1, 84),
+        ('BOOTH (SERVER + GAME + SECOND SCREEN), TESTS, BALANCE SIM', 1, 96),
+        ('ONE CLICK STARTS THE WHOLE BOOTH ON ONE PC', 1, 108),
+        ('*RIDER* INSPECTIONS ON THE WHOLE PROJECT:', 1, 132),
+        ('*94* FINDINGS, FIXED DOWN TO *11*', 1, 144)]))
+    E.append(dict(kind='card', dur=8, bg=('run', 'g', heads[7] + 60), lines=[
+        ('JUNIE, RUN THROUGH JETBRAINS AIR', 2, 40),
+        ('A WRITTEN BRIEF IN, A LOG OUT, THREE TIMES:', 1, 84),
+        ('1. RULE TESTS FOR THE GAME CORE: *9 TESTS*', 1, 102),
+        ('2. THE README', 1, 114),
+        ('3. SOUND TESTS: *7 TESTS*', 1, 126),
+        ('ALL THREE TOGETHER: *1.64* AI CREDITS', 1, 150)]))
+    E.append(dict(kind='card', dur=8.5, bg=('run', 'g', heads[13] + 60), lines=[
+        ('THEN WE TRIED TO BREAK IT', 2, 40),
+        ('EVERY AI CHANGE WAS READ, THEN TESTED BY PLANTING BUGS:', 1, 84),
+        ('SPAM-CLICKING MADE FREE IN A COPY OF THE CODE', 1, 102),
+        ('-> THE BALANCE TEST FAILED: *SPAM 3811* VS *CASUAL 2579*', 1, 114),
+        ('THREE BUGS PLANTED IN THE SOUND: ALL THREE CAUGHT', 1, 132),
+        ('NPM TEST: *16 PASS, 0 FAIL*', 1, 150),
+        ('ONE DEVELOPER WITH AI AGENTS: CLAUDE CODE AND JUNIE', 1, 174)]))
     E.append(dict(kind='card', dur=6, bg=('run', 'g', heads[2] + 30), lines=[
         ('HOLD THE ANGLE', 4, 82), ('PLAY IT IN YOUR BROWSER', 1, 136), ('LINKS IN THE DESCRIPTION', 1, 152)]))
+    for c in E:
+        for txt in [x[2] for x in c.get('caps', [])] + [x[0] for x in c.get('lines', [])]:
+            bad = set(txt) - set(FONT) - set(' *|')
+            assert not bad, 'no glyph for %r in %r' % (''.join(sorted(bad)), txt)
     return E
 
 
