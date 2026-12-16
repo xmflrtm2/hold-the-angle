@@ -91,3 +91,14 @@ Open the folder in WebStorm or Rider and pick a run configuration (they live in 
   failed check 3 (the harp notes start at 2 to 8% of their peak); removing the wind cross-fade failed check 5 (a seam
   20 to 50 times the normal step); playing the bass a fourth instead of a fifth failed check 6 (`bass55` was never
   built). One limit noted: check 3 only sees the two ends of each sound, not a cut inside it; the spectrograms cover that.
+
+### 2026-12-16: real-speed tests without a visible browser
+- The agent's browser pane was not on screen, so its page could only be stepped, never watched at speed. The agent
+  wrote `tools/drive.mjs`: it starts the PC's own Edge without a window and sends real mouse and key events through
+  the DevTools protocol, with no packages. A scripted player reacts only to what is visible, after a human reaction
+  time, so the game runs at full speed while it plays.
+- What it measured: three full runs with frame gaps (median 6.1 ms, none over 20 ms), the sound output level, the heap,
+  and 963 filmed frames the agent looked through frame by frame; then odd input (click bursts, resizing mid-run, a 5 s
+  stall, idling, the second screen in its own window, key mashing). It found a "turn your phone" hint showing in narrow
+  desktop windows and a missing icon that logged an error on every load; both fixed.
+- The same tool takes the 1920x1080 screenshots in the README, in step mode, so every shot is a real game frame.

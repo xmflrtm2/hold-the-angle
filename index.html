@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Hold the Angle</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
   html, body { margin: 0; height: 100%; background: #0f1e33; overflow: hidden; }
   body { display: flex; align-items: center; justify-content: center; cursor: none; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -12,7 +13,7 @@
     font: bold 18px/1.4 monospace; color: #ffd45a; letter-spacing: 2px; pointer-events: none; }
   #turn span { display: inline-block; font-size: 34px; animation: tilt 1.6s steps(2) infinite; }
   @keyframes tilt { 50% { transform: rotate(-90deg); } }
-  @media (orientation: portrait) and (max-width: 700px) { #turn { display: block; } }
+  @media (orientation: portrait) and (max-width: 700px) and (pointer: coarse) { #turn { display: block; } }
 </style>
 </head>
 <body>

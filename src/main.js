@@ -953,7 +953,8 @@ window.__hta = {
     for (let i = 0; i < n; i++) { simNow += 1000 / fps; lastNow = simNow; if (BOARD) { boardUpdate(1 / fps); renderBoard(); } else { update(1 / fps); render(); } }
     return { state, gt: run ? +run.gt.toFixed(3) : null, score: run ? run.core.score : null };
   },
-  realtime() { manual = false; lastNow = performance.now(); },
+  // back to real time; the idle timer restarts here, because step mode kept it on the step clock
+  realtime() { manual = false; lastNow = performance.now(); lastInput = lastNow; },
   store,
   day,
   // plays many whole runs through the real update/render code, as fast as possible

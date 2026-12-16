@@ -4,9 +4,13 @@ Aim at the corner before the thief peeks, hold still, and click the moment they 
 
 Made for the "Sky's The Limit" hackathon (Cloud9 x JetBrains), Category 3: Event Mini Game.
 
-| A run in progress, racing today's #1 ghost | The second screen, mirroring a live run |
+| Pre-aimed: the thief peeks into your crosshair. The pink one is today's #1 | The second screen mirrors the live run for the queue |
 |---|---|
-| ![A run in progress](devlog/shots/03-run2-midrun-vs-ghost.jpg) | ![The second screen](devlog/shots/17-board-live-mirror.jpg) |
+| ![A thief peeks into a pre-aimed crosshair, with today's #1 ghost crosshair beside it](devlog/shots/33-run-peek-1080p.png) | ![The second screen: the live run, today's best and the rules](devlog/shots/38-board-live-1080p.png) |
+
+| A headshot: points for the hit, the speed and the pre-aim | A new #1 for the day |
+|---|---|
+| ![A headshot pop-up: +233, HEAD 225 MS, PRE-AIM +50](devlog/shots/34-run-headshot-1080p.png) | ![Results: score, average reaction, today's best](devlog/shots/36-results-new-number1-1080p.png) |
 
 ## How to play
 
@@ -113,6 +117,7 @@ Each effect has up to four takes and plays with a small random change in pitch a
 - `src/sound/`: every sound, made from code: `dsp.js` (building blocks), `bank.js` (the sounds and the mix), `music.js` (the songs as data).
 - `tools/serve.mjs`: a small static server for the booth PC.
 - `tools/sim.mjs`: the balance simulation.
+- `tools/drive.mjs`: drives the game in a headless Edge or Chrome with real mouse and key events: real-speed runs, odd input, and the 1080p screenshots.
 - `tools/sounds.html`: a sound board with every sound and the music for each screen.
 - `tools/render-sounds.mjs`, `tools/spectrogram.py`: render the sounds to WAV, print their levels, draw spectrograms.
 - `tests/core.test.mjs`: rule and balance tests.
