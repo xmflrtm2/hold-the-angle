@@ -44,7 +44,7 @@ Thieves peek out from the corners of a fortress in the sky. An arrow and a foots
 - A top-10 score gets a 3-letter tag.
 
 ### At a booth
-Run it on one PC with no internet: the game on the player screen, and `?board` on a second monitor showing the live run, today's top 10 and the rules for the queue. It resets itself for the next player and replays today's #1 run when nobody is playing. Setup is in the README.
+Run it on one PC with no internet: the game on the player screen, and a second-screen view on another monitor showing the live run, today's top 10 and the rules for the queue. It resets itself for the next player and replays today's #1 run when nobody is playing.
 
 ### How it was made
 Made by one developer with AI coding agents: Claude Code, and Junie through JetBrains Air, with WebStorm and Rider. The pixel art is drawn in code with one fixed palette, and every sound (crossbow, bells, wind, harp and drums) is synthesized in code when the page loads. No samples, no image or audio generators.
