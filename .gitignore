@@ -6,3 +6,6 @@ Thumbs.db
 
 # rendered sound previews (tools/render-sounds.mjs)
 build/
+
+# python bytecode
+__pycache__/

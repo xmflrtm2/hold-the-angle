@@ -1,7 +1,7 @@
 // Hold the Angle: screens, input, effects and the booth loop.
 import { W, H, CORNERS, RULES, POSE, makeCourse, GameCore, thiefX, decoyX, todayKey, POLICIES, mulberry32, clamp } from './core.js';
 import { P, initSprites, buildScene, SCENE, SPR, text, textWidth, panel, dither, crosshair, drawThief, drawDecoy, drawClouds } from './art.js';
-import { initAudio, sfx, setMuted, isMuted, prepareSounds, setMood, setProgress, audioState, audioMeter } from './audio.js';
+import { initAudio, sfx, setMuted, isMuted, prepareSounds, setMood, setProgress, audioState, audioMeter, setStem } from './audio.js';
 import * as store from './store.js';
 
 const qs = new URLSearchParams(location.search);
@@ -944,6 +944,7 @@ window.__hta = {
   get mouse() { return mouse; },
   get board() { return B; },
   get audio() { return { ...audioState(), out: audioMeter() }; },
+  stem: setStem,
   paceResult: null,
   setSlow(n) { SLOW = Math.max(1, n); },
   // step mode for playing through screenshots: time moves only here, input still comes from real mouse events

@@ -102,3 +102,19 @@ Open the folder in WebStorm or Rider and pick a run configuration (they live in 
   stall, idling, the second screen in its own window, key mashing). It found a "turn your phone" hint showing in narrow
   desktop windows and a missing icon that logged an error on every load; both fixed.
 - The same tool takes the 1920x1080 screenshots in the README, in step mode, so every shot is a real game frame.
+
+### 2026-12-16: the demo video, made from the game itself
+- No screen recorder and no ffmpeg on the PC. The agent wrote `tools/film.mjs`: it runs the real game in a windowless
+  Edge, steps it 1/30 s at a time with real mouse and key input, saves every canvas frame, and records the game's own
+  sound by swapping its AudioContext for an offline one on the same clock, so picture and sound cannot drift.
+- Two scripted players: a "showcase" one (pre-aims every corner, takes one decoy on purpose) and a "rookie" one
+  (clicks early, flicks late, gets taken down). The game also got a recording-only switch (`__hta.stem`) so effects
+  and music are recorded apart, and the music runs on unbroken under the cuts.
+- `tools/video.py` cuts the scenes, draws captions in the game's own 5x7 font and palette at the game's pixel size,
+  mixes the sound (effects on the cuts, music under them, ducked a little under effects) and encodes with Windows'
+  own media API (`tools/encode.ps1`). `tools/video-check.mjs` decodes the finished MP4 in Edge to check it the way a
+  viewer gets it: frames at set times, and the sound's level every 10 ms lined up against the mix (offset 0 ms).
+- What the checks changed: the pink ghost crosshair is only about 8 pixels once its name tag goes (and hides under
+  a crosshair that aims at the same spot), so the ghost is shown in the rookie's run, where the tag sits alone at
+  the corner; the decoy is too small and quick at full speed, so it is shown slowed, closer and held for a moment.
+- No AI voice and no stock music: captions only, and every sound in the video is the game's.

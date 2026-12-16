@@ -4,6 +4,7 @@
 import { SFX, AMB, DRUMS, CHIMES, MIX, renderSfx, renderAmb, renderInstr, renderWindChannel, roomIR } from './sound/bank.js';
 import { stepEvents, sixteenth, instrumentsUsed } from './sound/music.js';
 
+let stem = ''; // '' = everything; the demo-video recorder sets 'fx' or 'music' to record them apart
 let ac = null, master = null, sfxBus = null, musicLevel = null, musicFade = null, duck = null, ambBus = null, windGain = null, verb = null;
 let windSrc = null, timer = 0, meter = null;
 let muted = false, mood = 'title', progress = 0;
@@ -94,10 +95,13 @@ export function setMuted(m) {
   if (master) master.gain.setTargetAtTime(m ? 0 : MIX.master, ac.currentTime, 0.02);
 }
 export function isMuted() { return muted; }
+// for tools/film.mjs: 'fx' = effects only, 'music' = music, wind and chimes only, '' = all
+export function setStem(s) { stem = s; }
 
 // one sound, now or at an AudioContext time
 function voice(name, { when = 0, gain = 1, pan = 0, rate = 1, send = 0, bus = sfxBus, variant = null } = {}) {
   if (!ac || muted || ac.state !== 'running') return;
+  if (stem && (stem === 'fx') !== (bus === sfxBus)) return;
   const n = variants(name);
   let i = variant ?? 0;
   if (variant == null && n > 1) {
@@ -126,7 +130,7 @@ function play(name, pan = 0) {
   const d = SFX[name];
   if (!d) return;
   voice(name, { gain: d.gain * (d.pitch ? dbSpread(1.5) : 1), pan, rate: d.pitch ? spread(d.pitch) : 1, send: d.send });
-  if (d.duck) duckMusic();
+  if (d.duck && stem !== 'music') duckMusic();
 }
 
 // the thieves' footsteps are the cue that says which corner, so the music steps aside for them
@@ -186,7 +190,7 @@ function tick() {
   if (!ac || ac.state !== 'running') return;
   const now = ac.currentTime;
   // the wind starts once it is built, never on the spot (it is the one slow sound to make)
-  if (!windSrc && raw.has('wind0#0') && raw.has('wind1#0')) startWind();
+  if (!windSrc && stem !== 'fx' && raw.has('wind0#0') && raw.has('wind1#0')) startWind();
   if (song) {
     const st = sixteenth(song);
     if (songNext < now - 0.1) songNext = now + 0.05; // after a stall (hidden tab) pick up, do not rush
