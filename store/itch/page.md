@@ -14,12 +14,13 @@ Everything typed into the itch.io "Edit game" form, kept here so the page can be
 | Release status | Prototype |
 | Pricing | No payments |
 | Upload | `build/itch/hold-the-angle-web.zip` (from `py -I tools/build_itch.py`), "This file will be played in the browser" |
-| Embed | 960 x 540, Mobile friendly (landscape), Fullscreen button on, Click to launch off |
+| Embed | 960 x 540, Mobile friendly (landscape), Fullscreen button on, Automatically start on page load on |
 | Genre | Shooter |
 | Tags | aim-trainer, esports, reaction, pixel-art, mouse-only, arcade, short, high-score, singleplayer, fps |
-| AI disclosure | Yes: code was written with AI coding agents (graphics and sound are drawn and synthesized by that code; no image or audio generators) |
+| AI disclosure | Yes, with Graphics, Sounds, Text & Dialog and Code ticked, plus the statement below |
 | Cover | `build/itch/cover-630x500.png` (from `py -I tools/itch_cover.py`) |
-| Screenshots | `devlog/shots/33`, `34`, `35`, `36`, `38` (1920x1080 PNG) |
+| Screenshots | `devlog/shots/33`, `34`, `35`, `36`, `38` (1920x1080 PNG), in that order |
+| Upload | butler: `butler push build/itch/hold-the-angle-web.zip xmflrtm2/hold-the-angle:html5 --userversion <date>-<n>` |
 | Visibility | Draft until the developer says otherwise |
 
 ## Description
@@ -49,3 +50,7 @@ Run it on one PC with no internet: the game on the player screen, and `?board` o
 Made by one developer with AI coding agents: Claude Code, and Junie through JetBrains Air, with WebStorm and Rider. The pixel art is drawn in code with one fixed palette, and every sound (crossbow, bells, wind, harp and drums) is synthesized in code when the page loads. No samples, no image or audio generators.
 
 Scores stay in your own browser (localStorage). Nothing is sent anywhere.
+
+## AI usage statement (shown on the page)
+
+Made by one developer with AI coding agents (Claude Code, and Junie through JetBrains Air). The agents wrote the code, including the code that draws the pixel art and synthesizes every sound, and the in-game text. No image, audio or voice generators were used, and there are no samples or stock assets. Every AI change was reviewed and tested before it went in.
