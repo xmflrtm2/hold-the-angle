@@ -61,7 +61,7 @@ You need Node.js and a browser. There are no packages to install.
 - Next to the game, today's top 10 is always visible, along with plays today, the fastest player, and the all-time #1.
 - Underneath, the rules in large text: "AIM AT THE CORNER > WAIT > CLICK WHEN THEY PEEK".
 
-**No internet needed.** Scores and the ghost are kept in the browser's `localStorage` on the booth PC. The two windows talk over a `BroadcastChannel`, which is why they must be in the same browser. Art is drawn in code and sounds are made with WebAudio, so there are no files to download.
+**No internet needed.** Scores and the ghost are kept in the browser's `localStorage` on the booth PC. The two windows talk over a `BroadcastChannel`, which is why they must be in the same browser. Art is drawn in code and every sound is built in code when the page loads, so there are no files to download.
 
 **Reset for the next player**
 - After a run, the results screen returns to the title on its own after 14 seconds, or 12 seconds after a tag is saved. This only happens once nobody has touched the input for 3 seconds. A click, Space or Enter also moves on ("CLICK FOR NEXT PLAYER").
@@ -90,6 +90,18 @@ The run configurations are in `.run/`, so they come with the repository:
 - `npm test`: runs `node --test` on `tests/`. It checks the course rules (same seed, same course; warm-up order; no type or corner twice in a row; no overlapping events) and basic balance between bot players.
 - `npm run sim`: plays bots of different skill (pro, good, casual, a camper, a decoy-shooter, spam-clickers, an idle player) over 40 days' courses and prints average scores, reaction times and how often each bot loses all its hearts.
 
+## Sound
+
+There are no sound files. Every sound is built from code when the page loads, from a few physical models: a plucked string, struck objects as sums of decaying partials (bells, wood, iron), and filtered noise (boots, cloth, wind). They all describe one place, a stone fort floating in the wind:
+
+- Your crossbow: a string twang and a wooden stock, and an iron ratchet when you crank it back after shooting a decoy.
+- Brass bells tuned to D major like the music: a hand bell for a head hit, the gate bell for GO, and the tower bells ring a peal for a new #1 of the day.
+- The thieves: boots on paving stones, panned to their corner. The music ducks under them, so you can hear which side they come from.
+- Wind over the walls, the fort's pennant, and chimes on the title screen.
+- Music: a harp, a plucked bass, a frame drum and a shaker in D major. During a run, the drum, then the shaker, then a high harp line come in as the run goes on.
+
+Each effect has up to four takes and plays with a small random change in pitch and level, so repeats never sound copied. To hear them all, open `http://localhost:8147/tools/sounds.html` while the booth server runs. `node tools/render-sounds.mjs` writes every sound to `build/sounds/` and prints its levels.
+
 ## Project layout
 
 - `index.html`: the page, one canvas, and a "turn your phone sideways" hint.
@@ -97,10 +109,14 @@ The run configurations are in `.run/`, so they come with the repository:
 - `src/core.js`: rules, the daily course generator, scoring, and the bots. It has no DOM code, so Node tests run the same code.
 - `src/store.js`: the local leaderboard, today's #1 ghost, and the `BroadcastChannel` link to the second screen.
 - `src/art.js`: all graphics, drawn in code on a 480x270 pixel screen.
-- `src/audio.js`: all sounds, made with WebAudio.
+- `src/audio.js`: plays the sounds, runs the music and the wind, and keeps one shared reverb.
+- `src/sound/`: every sound, made from code: `dsp.js` (building blocks), `bank.js` (the sounds and the mix), `music.js` (the songs as data).
 - `tools/serve.mjs`: a small static server for the booth PC.
 - `tools/sim.mjs`: the balance simulation.
+- `tools/sounds.html`: a sound board with every sound and the music for each screen.
+- `tools/render-sounds.mjs`, `tools/spectrogram.py`: render the sounds to WAV, print their levels, draw spectrograms.
 - `tests/core.test.mjs`: rule and balance tests.
+- `tests/sound.test.mjs`: sound bank tests (written by Junie).
 - `.run/`: shared IDE run configurations.
 - `devlog/`: a work log, screenshots (`shots/`), and the task briefs and output for Junie (`junie/`).
 - `AI_SHOWCASE.md`: a record of how the game was built with AI and JetBrains tools.

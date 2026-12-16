@@ -1,7 +1,7 @@
 // Hold the Angle: screens, input, effects and the booth loop.
 import { W, H, CORNERS, RULES, POSE, makeCourse, GameCore, thiefX, decoyX, todayKey, POLICIES, mulberry32, clamp } from './core.js';
 import { P, initSprites, buildScene, SCENE, SPR, text, textWidth, panel, dither, crosshair, drawThief, drawDecoy, drawClouds } from './art.js';
-import { initAudio, sfx, setMuted, isMuted } from './audio.js';
+import { initAudio, sfx, setMuted, isMuted, prepareSounds, setMood, setProgress, audioState, audioMeter } from './audio.js';
 import * as store from './store.js';
 
 const qs = new URLSearchParams(location.search);
@@ -54,6 +54,7 @@ const TAP_WORD = matchMedia('(pointer: coarse)').matches ? 'TAP' : 'CLICK';
 function setState(s) {
   state = s; stateT = 0;
   store.send({ type: 'state', state: s });
+  if (!BOARD) setMood(s);
 }
 
 // ---------- input ----------
@@ -96,6 +97,7 @@ addEventListener('wheel', e => {
 }, { passive: true });
 addEventListener('keydown', e => {
   lastInput = clock();
+  if (!BOARD) initAudio();
   const k = e.key;
   if (k === 'f' || k === 'F') { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); return; }
   if (BOARD) return;
@@ -144,6 +146,7 @@ function startRun() {
   run = newRun(day());
   store.send({ type: 'start', day: day() });
   setState('count');
+  sfx.beep(false); // "3"; "2" and "1" come from update()
 }
 
 function shoot(x, y) {
@@ -364,10 +367,11 @@ function update(dt) {
   if (state === 'title') updateDemo(dt);
   else if (state === 'count') {
     const before = Math.floor((stateT - dt) / 0.6), now = Math.floor(stateT / 0.6);
-    if (now !== before && now <= 2) sfx.beep(false);
+    if (now !== before && now >= 1 && now <= 2) sfx.beep(false);
     if (stateT >= 1.8) { sfx.beep(true); setState('play'); }
   } else if (state === 'play') {
     updateRun(run, dt, true);
+    setProgress(Math.min(1, run.gt / run.course.duration));
     if (run.core.over) setState('end');
   } else if (state === 'end') {
     run.shake = Math.max(0, run.shake - dt);
@@ -911,6 +915,7 @@ function drawStrip(mode) {
 }
 
 if (BOARD) store.listen(boardMsg);
+else prepareSounds(); // the second screen stays silent
 
 // ---------- loop ----------
 function frame(now) {
@@ -938,6 +943,7 @@ window.__hta = {
   get res() { return res; },
   get mouse() { return mouse; },
   get board() { return B; },
+  get audio() { return { ...audioState(), out: audioMeter() }; },
   paceResult: null,
   setSlow(n) { SLOW = Math.max(1, n); },
   // step mode for playing through screenshots: time moves only here, input still comes from real mouse events

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hold the Angle: sound board</title>
+<style>
+  body { background: #101830; color: #e8eef8; font: 14px/1.4 monospace; margin: 24px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: #9fb0d0; }
+  section { margin-bottom: 18px; }
+  h2 { font-size: 13px; color: #f0c060; margin: 0 0 6px; text-transform: uppercase; }
+  button { font: inherit; background: #23345e; color: #fff; border: 1px solid #4a64a0; padding: 6px 10px; margin: 0 6px 6px 0; cursor: pointer; }
+  button:hover { background: #31477c; }
+  button.on { background: #f0c060; color: #101830; }
+  #state { color: #9fb0d0; white-space: pre; }
+</style>
+</head>
+<body>
+<h1>Hold the Angle: sound board</h1>
+<p>Every sound in the game, made from code. Click once anywhere to turn sound on. Each press plays a different take.</p>
+<section><h2>Music and place (the game's screens)</h2><div id="moods"></div>
+  <label>run progress <input id="prog" type="range" min="0" max="1" step="0.05" value="0"> <span id="progv">0</span></label></section>
+<section><h2>Your crossbow</h2><div data-g="shot reload dry"></div></section>
+<section><h2>Thieves</h2><div data-g="step:L step step:R poof late hurt"></div></section>
+<section><h2>Hits and misses</h2><div data-g="head body baited early miss"></div></section>
+<section><h2>Count, buttons, end</h2><div data-g="tok go click tick fanfareOk fanfareGood peal"></div></section>
+<section><h2>Around the fort</h2><div data-g="flap chime86 chime88 chime90 chime93 chime95 chime98"></div></section>
+<section><button id="mute">mute (M)</button></section>
+<div id="state"></div>
+<script type="module">
+import { initAudio, playSound, setMood, setProgress, setMuted, isMuted, prepareSounds, audioState } from '../src/audio.js';
+prepareSounds();
+addEventListener('pointerdown', () => initAudio());
+const pans = { L: -0.7, R: 0.7 };
+for (const g of document.querySelectorAll('[data-g]')) {
+  for (const item of g.dataset.g.split(' ')) {
+    const [name, side] = item.split(':');
+    const b = document.createElement('button');
+    b.textContent = side ? name + ' (' + side + ')' : name;
+    b.dataset.sound = item;
+    b.onclick = () => { initAudio(); playSound(name, pans[side] || 0); };
+    g.appendChild(b);
+  }
+}
+const moods = document.getElementById('moods');
+for (const m of ['title', 'count', 'play', 'end', 'results']) {
+  const b = document.createElement('button');
+  b.textContent = m;
+  b.dataset.mood = m;
+  b.onclick = () => { initAudio(); setMood(m); for (const x of moods.children) x.classList.toggle('on', x === b); };
+  moods.appendChild(b);
+}
+const prog = document.getElementById('prog');
+prog.oninput = () => { setProgress(+prog.value); document.getElementById('progv').textContent = prog.value; };
+document.getElementById('mute').onclick = () => setMuted(!isMuted());
+addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') setMuted(!isMuted()); });
+setInterval(() => { document.getElementById('state').textContent = JSON.stringify(audioState()); }, 250);
+</script>
+</body>
+</html>

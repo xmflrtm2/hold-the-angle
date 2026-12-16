@@ -60,3 +60,34 @@ Open the folder in WebStorm or Rider and pick a run configuration (they live in 
   the run length, which Junie had taken from a single course, was measured over 365 daily courses (52 to 63 s, always
   17 thieves); and the credits line now says a developer made the game with the agent rather than the agent alone.
 
+
+### 2026-12-16: all sound rebuilt in code, checked without ears
+- Why: the developer heard the first sounds (square-wave beeps) as generic, "AI-sounding" effects and asked for sound
+  that fits the game's place and mood.
+- What the coding agent built: `src/sound/` makes every sound at load from a few physical models (plucked string,
+  struck objects as sums of decaying partials, filtered noise), all describing one place: a stone fort in the wind.
+  19 effects with 1 to 4 takes each, bells tuned to the music's key, a seamless 12 s wind loop, a pennant, chimes, and
+  two songs (harp, plucked bass, frame drum, shaker) whose layers grow through a run. One shared reverb for everything,
+  random pitch and level per play, and the music ducks under the thieves' footsteps because those are a gameplay cue.
+- How it was checked, since the agent cannot listen: `tools/render-sounds.mjs` renders every sound to WAV and prints
+  peak, short-term loudness, A-weighted (felt) loudness, loudness on a laptop-speaker curve, brightness and start/end
+  values; `tools/spectrogram.py` draws spectrograms the agent then looked at. That found six real problems: a hissy
+  "too early" sound (73% of its energy above 8 kHz), a "you got hit" sound that was almost all sub-bass (inaudible on
+  laptop speakers), clicks from low thumps cut off before they had decayed (visible as vertical lines), a pennant that
+  flapped like a motor, wind energy below 50 Hz, and jingles where the bass drowned the harp.
+- In the browser: an output meter on the real audio graph (exposed as `__hta.audio`) measured what leaves the speakers;
+  three runs played with real clicks and keys triggered all 19 effects at the right moments, plus the music changes
+  for each screen and mute. It also found an old bug: the "3" of the countdown never made a sound.
+- Left to a human: whether it all *sounds* right. `tools/sounds.html` plays every sound and each screen's music.
+
+### 2026-12-16: Junie writes the sound tests
+- Brief: `devlog/junie/task-03-sound-tests.md` (seven numbered checks; do not touch `src/`; if a sound fails, keep
+  the check and report the numbers instead of loosening it). Output: `devlog/junie/task-03-output.txt`. Cost: 0.57 AI
+  credits, the first run on the hackathon's AI Ultimate licence (35 credits a month).
+- Junie wrote `tests/sound.test.mjs`: same seed gives the same samples, every sound is finite and within full scale,
+  no clicks at the first or last sample, variants really differ, the wind loop's seam is no bigger than an ordinary
+  step, the songs only ask for instruments that are built, and the mix table is in range. 16 of 16 tests pass in 1.6 s.
+- Review by the other agent: read the file, then broke the code three ways in a copy. Removing the 0.5 ms fade-in
+  failed check 3 (the harp notes start at 2 to 8% of their peak); removing the wind cross-fade failed check 5 (a seam
+  20 to 50 times the normal step); playing the bass a fourth instead of a fifth failed check 6 (`bass55` was never
+  built). One limit noted: check 3 only sees the two ends of each sound, not a cut inside it; the spectrograms cover that.

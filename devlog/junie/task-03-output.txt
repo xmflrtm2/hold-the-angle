@@ -1,0 +1,50 @@
+# Junie task 03 output: tests for the sound bank
+
+Run 2026-12-16 with Junie CLI 26.12.1 through Air CLI (AI Ultimate licence). Brief: task-03-sound-tests.md. Cleaned: colour codes removed, start-up lines dropped.
+
+I'm starting by looking through the files to get a sense of the codebase before making any changes.
+! Running: Get-Content package.json; ls tests
+- Opened file
+src\sound\bank.js
+The sound bank file was opened, showing it defines all game sounds procedurally in code with no sample files or presets.
+- Opened file
+src\sound\music.js
+The music data file was opened and displayed in full, showing 68 lines that define the song structures for the title and run tracks.
+- Get-Content package.json; ls tests
+| {
+| ...
+| ----                 -------------         ------ ----
+| -a----        2026-12-15    7:29           5742 core.test.mjs
+The package.json was read, showing a project named "hold-the-angle" with serve, sim, and test scripts, and the tests directory contains a single file, core.test.mjs.
+- Opened file
+tests\core.test.mjs
+The test file tests/core.test.mjs, which covers the game rules in src/core.js, was opened and its 129 lines were displayed, though part of the content was truncated in the output.
+- Opened file
+src\sound\dsp.js
+The file src/sound/dsp.js was opened in full, showing 238 lines, though part of its content was truncated in the result.
+I've settled the test plan: renders will be cached, check 3 will use the instrument sounds without wind, and check 6 will use a seeded random generator over 64 steps at p=0 and p=1. I'm now going to write the test file.
+- Edited files
+Created tests\sound.test.mjs
+A test file for the sound bank was created with seven checks covering determinism, valid audio, clicks, variant differences, wind looping, music instrument usage, and mix table sanity.
+! Running: Measure-Command { npm test | Out-Host } | Select-Object TotalSeconds
+- Edited files
+Updated tests\sound.test.mjs
+The sound test file was created with seven checks covering determinism, valid audio, click-free edges, variant differences, wind loop seams, music instrument usage, and mix table ranges.
+- Measure-Command { npm test | Out-Host } | Select-Object TotalSeconds
+| > test
+| ...
+| ------------
+| 1.6213845
+The test suite ran with exit code 0, reporting 16 passing tests and 0 failures in about 1.6 seconds.
+- TASK RESULT
+I added `tests/sound.test.mjs` with one test for each of the 7 checks. `npm test` passes, and no sound failed any check, so there are no failing sounds to list.
+### Changes
+- **New file:** `tests/sound.test.mjs`. It uses only `node:test` and `node:assert/strict` and imports from `src/sound/dsp.js`, `bank.js` and `music.js`. Nothing in `src/` was changed.
+- **Helpers:** a few short ones (`peak`, `firstNonFinite`, `sameSamples`, `averageJump`, `eventsOver4Bars`, `allSounds`). Each sound is rendered once and reused across the checks to keep the file fast. Check 1 still renders every SFX variant a second time to compare.
+- **Failure messages:** each test collects every problem before it fails. So a failing run lists each bad sound with its numbers (peak, first or last sample against the 1% limit, wind seam jump against 3xx the average jump, bad `off`/`vel`) instead of stopping at the first one.
+- **Music check:** `stepEvents` gets a seeded `rng` instead of `Math.random`, so check 6 gives the same result every run.
+- **Scope of check 3:** the click check covers SFX, AMB and instrument sounds (including every drum, slap and shaker variant) but not the wind. The wind's seam is covered by check 5 instead, as the task specified.
+### Verification
+- `npm test`: 16 of 16 tests pass (7 new, 9 existing in `core.test.mjs`) in about 1.6 s total. The new tests take about 0.75 s, mostly rendering in checks 1 and 2.
+# FILES
+Created tests\sound.test.mjs
