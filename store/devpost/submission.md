@@ -70,11 +70,11 @@ Plain JavaScript on one 480x270 canvas, with no libraries and no asset files. Th
 - **How Junie's work was checked:** after reading each change, bugs were planted in a copy of the code to make sure the new tests fail when they should. Making spam-clicking free failed the balance test (spam bot 3811 vs. casual bot 2579), and three planted sound bugs were all caught. `npm test`: 16 pass, 0 fail.
 
 ## How it solves the category's problem
-- **Fast:** one run is about a minute, and the booth resets itself for the next player.
+- **A complete playable loop:** a title screen with an attract-mode demo, a one-minute run, a results screen with score, reaction time and today's rank, then back to the title by itself for the next player.
 - **No tutorial:** the first two peeks say "AIM HERE", and the second screen teaches the queue with the live run and the rules.
-- **A useful skill:** pre-aiming, holding an angle and not biting on fake peeks are exactly what the score rewards. Over 40 days of courses, a pro bot averages 3938, a casual bot 2431, a bot that shoots every decoy 3210, a 4-clicks-a-second spam bot 227, and an idle player 0.
-- **Competition:** the same course for everyone each day, today's #1 as a ghost with a live lead or gap, and a top 10 on the second screen.
-- **Reliable at a booth:** in a soak test, bots played 200 whole runs back to back through the real game code and the real local leaderboard with no errors, and the saved data stayed at 29 KB (the leaderboard keeps 50 runs a day for 14 days). In three full runs at real speed with real mouse input in a headless browser, no frame took longer than 20 ms (median 6.1 ms).
+- **Showcase a Useful Gamer Skill:** pre-aiming, holding an angle and not biting on fake peeks are exactly what the score rewards. Over 40 days of courses, a pro bot averages 3938, a casual bot 2431, a bot that shoots every decoy 3210, a 4-clicks-a-second spam bot 227, and an idle player 0.
+- **Local Live Leaderboard:** today's top 10 on a separate monitor, updated live from the booth PC with no Wi-Fi. Everyone gets the same course each day, and today's #1 plays along as a ghost with a live lead or gap.
+- **Resets cleanly and stays responsive:** in a soak test, bots played 200 whole runs back to back through the real game code and the real local leaderboard with no errors, and the saved data stayed at 29 KB (the leaderboard keeps 50 runs a day for 14 days). A separate memory check, taken after every 10 runs, stayed flat at about 20 MB. In three full runs at real speed with real mouse input in a headless browser, no frame took longer than 20 ms (median 6.1 ms).
 
 ## Challenges I ran into
 - The coding agent cannot hear. Every sound was rendered to WAV and measured (loudness, a laptop-speaker curve, clicks at the edges) and drawn as spectrograms. That found a hissy sound, a hit sound that laptop speakers could not play, and clicks from cut-off thumps. I then listened to the final set and approved it.
@@ -141,7 +141,7 @@ Play in the browser: open https://xmflrtm2.itch.io/hold-the-angle, click the gam
 
 Booth setup (one PC, no internet): clone the repository, run `npm run serve` (Node.js only, no packages), then open http://localhost:8147/ on the player screen and http://localhost:8147/?board on a second monitor, in the same browser. Press F in each window for fullscreen.
 
-Checks: `npm test` (16 tests), `npm run sim` (bot balance over 40 days of courses), `node tools/soak.mjs` (bots play 200 runs back to back in a headless browser).
+Checks: `npm test` (16 tests), `npm run sim` (bot balance over 40 days of courses), `node tools/soak.mjs` while the server runs (bots play 200 runs back to back in the PC's own Edge or Chrome, without a window).
 ```
 
 **Which JetBrains tools did you use and what did each do** (짧은 칸일 때)
@@ -151,7 +151,7 @@ WebStorm 2026.3 with the Air plugin: the project is set up for it; six shared ru
 
 **Methodology write-up** (짧은 칸일 때)
 ```text
-Booths need a game you can learn by watching, finish in a minute, and want to replay. Hold the Angle trains one real shooter habit, holding an angle: pre-aim the corner, wait, click when they peek, and don't bite on decoys. The score rewards exactly that (pre-aim bonus, speed bonus, decoy penalty; spam-clicking scores almost nothing). Everyone gets the same course each day and today's #1 plays along as a ghost, so the competition is fair and visible. A second screen shows the live run and today's top 10 to the queue. It runs offline on one PC, stores the leaderboard locally, and resets itself between players.
+Booths need a game you can learn by watching, finish in a minute, and want to replay. Hold the Angle is a complete loop: a title screen with an attract-mode demo, a one-minute run, a results screen with score, reaction time and today's rank, and back to the title by itself for the next player. It showcases one useful gamer skill, holding an angle: pre-aim the corner, wait, click when they peek, and don't bite on decoys. The score rewards exactly that (pre-aim and speed bonuses, a decoy penalty; spam-clicking scores almost nothing). Its local live leaderboard runs on a separate monitor with no Wi-Fi, showing the queue the live run and today's top 10. Everyone gets the same course each day and today's #1 plays along as a ghost, so the competition is fair and visible. In a soak test, bots played 200 runs back to back with no errors, and a separate memory check stayed flat.
 ```
 
 **Bonus prize: Best AI-Powered Workflow Story (URL)**
