@@ -2,7 +2,7 @@
 
 The ≤3-minute public demo the hackathon asks for. File: `build/video/hold-the-angle-demo.mp4` (113.4 s, 1080p, game sound + English captions, from `tools/film.mjs` → `tools/video.py`).
 
-**Uploaded 2026-12-20 as PRIVATE: https://youtu.be/_cg53eYZu4U** (Studio: `studio.youtube.com/video/_cg53eYZu4U/edit`). Switch it to Public after the developer has watched it; the Devpost form takes this link. Recorded in `유튜브 채널/uploads.json`.
+**PUBLIC since 2026-12-20 ~04:08 KST: https://youtu.be/_cg53eYZu4U** (uploaded private ~04:00, made public on the developer's OK; Studio: `studio.youtube.com/video/_cg53eYZu4U/edit`). The Devpost form takes this link. Recorded in `유튜브 채널/uploads.json`. No separate CC track and no voice on purpose: the English captions are burned in, and the AI statement says no voice generators were used.
 
 ## Settings
 
@@ -17,7 +17,7 @@ The ≤3-minute public demo the hackathon asks for. File: `build/video/hold-the-
 | Video language / title and description language | English / English |
 | Category | Gaming |
 | Tags | hold the angle, aim trainer, booth game, esports, pixel art, browser game, JetBrains, WebStorm, Junie, hackathon |
-| Visibility | Private until the developer checks it, then Public (the rules ask for a public video) |
+| Visibility | Public (the rules ask for a public video) |
 
 ## Description
 
