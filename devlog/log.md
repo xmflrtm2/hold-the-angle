@@ -267,7 +267,8 @@
 - 제출 전에 한 시험: `tools/soak.mjs`(새로 만듦)로 봇 4종이 실제 게임 코드로 200판 연속 → 오류 0, 저장 데이터 29KB. 따로 10판마다 메모리를 재 보니 120판 내내 20.2~20.4MB로 평평(불러온 직후 19.8MB). `npm test` 16개 통과, `npm run sim` 40일: 프로 3938 / 보통 2431 / 가짜까지 쏘는 봇 3210 / 초당 4번 연타 227 / 가만히 0.
 - 다른 세션("할 일 목록")이 규칙을 대조해 준 세 가지를 고쳤다: 소개 글의 빈 자리(SOAK_LINE), 시험 도구와 AI_SHOWCASE 최신판이 GitHub에 없던 것. 심사 기준 문구(완성된 한 판 흐름, Showcase a Useful Gamer Skill, Local Live Leaderboard, 깔끔한 초기화)도 글에 그대로 넣었다.
 - 스크린샷 `devlog/shots/47-devpost-submitted.jpg`(제출됨 표시), `devlog/shots/48-devpost-gallery-video.jpg`(작성 중 화면: 스크린샷·영상 칸).
-- 남은 것: 판정이 끝나는 2027-02-04 08:00 KST까지 itch 페이지·저장소·영상을 공개 그대로 둔다. 프로젝트 페이지의 "만든 사람 소개" 칸은 비워 둠(선택 칸).
+- 남은 것: 판정이 끝나는 2027-02-04 08:00 KST까지 itch 페이지·저장소·영상을 공개 그대로 둔다.
+- 제출 뒤 개발자님 요청("만든 사람 소개 칸도 채워 줘")으로 프로젝트 페이지의 Created by 칸을 채웠다: "Solo entry, made with AI coding agents. I picked the concept, set the bar for how it should look and sound (nothing that looks or sounds AI-made), and directed the work step by step. Claude Code wrote most of the code and playtested the game; Junie, through JetBrains Air, wrote the tests and the README draft. I reviewed the results, listened to and approved the final sound, and made every release call." 로그인 없이 연 페이지에도 보임. 스크린샷 `devlog/shots/49-devpost-created-by.jpg`.
 - 읽을 문장:
   1. 드디어 해커톤에 제출했습니다.
   2. 제출 전에 봇들이 실제 게임을 이백 판 연달아 했는데, 오류는 한 번도 없었습니다.
