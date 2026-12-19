@@ -1,7 +1,23 @@
-# AI workflow notes (running record)
+# How Hold the Angle was built with AI and JetBrains tools
 
-A dated record of how Hold the Angle is being built with an AI coding agent and JetBrains tools.
-It is the raw material for the final AI showcase write-up, so it only lists things that happened.
+One developer made this booth game with two AI coding agents: **Claude Code**, which wrote most of the code and
+playtested it, and **Junie**, run through **JetBrains Air**, which took self-contained tasks from written briefs.
+The project is set up for **WebStorm** and was checked with **Rider**'s code inspections. This file is a dated
+record: it only lists things that happened, with the numbers from the logs.
+
+## At a glance
+| What | Tool | Result |
+|---|---|---|
+| Rule tests for the game core | Junie via Air CLI | 9 tests; caught a planted balance bug (spam bot 3811 vs. casual 2579) |
+| README first draft | Junie via Air CLI | 111 lines, every fact from the code; it listed 7 statements it was unsure of, all checked |
+| Sound bank tests | Junie via Air CLI | 7 tests; caught all 3 planted sound bugs |
+| Junie's cost for all three | JetBrains AI (hackathon AI Ultimate) | 1.64 AI credits |
+| Code inspections | Rider (headless `inspect.bat`, project profile in `.idea/`) | 94 findings on the first pass, 11 after fixes |
+| One-click booth | WebStorm / Rider run configurations in `.run/` | server, game, second screen, tests and balance sim |
+| Game code, playtesting, sound, video | Claude Code | `npm test`: 16 pass, 0 fail |
+
+Every brief and Junie's full output are in `devlog/junie/`. Every AI change was read, then tested by planting bugs in
+a copy of the code to make sure the tests fail when they should.
 
 ## Tools
 - **Claude Code** (agent): writes the game code, plays the game through a browser to test it, runs the bot and soak tests.
@@ -13,7 +29,7 @@ It is the raw material for the final AI showcase write-up, so it only lists thin
 ## Run it from WebStorm (or Rider)
 Open the folder in WebStorm or Rider and pick a run configuration (they live in `.run/`, so they come with the repo):
 - `Booth (server + game + second screen)` starts the local server and opens the game and the second-screen board.
-- `Serve (booth server)`, `Game`, `Second screen`, `Balance sim` run the pieces one by one.
+- `Serve (booth server)`, `Game`, `Second screen`, `Tests`, `Balance sim` run the pieces one by one.
 
 ## Log
 

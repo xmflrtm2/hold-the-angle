@@ -87,12 +87,14 @@ The run configurations are in `.run/`, so they come with the repository:
 - **Serve (booth server)**: runs `npm run serve`.
 - **Game**: opens `http://localhost:8147/`.
 - **Second screen**: opens `http://localhost:8147/?board`.
+- **Tests**: runs `npm test`.
 - **Balance sim**: runs `npm run sim`.
 
 ## Tests and balance
 
 - `npm test`: runs `node --test` on `tests/`. It checks the course rules (same seed, same course; warm-up order; no type or corner twice in a row; no overlapping events) and basic balance between bot players.
 - `npm run sim`: plays bots of different skill (pro, good, casual, a camper, a decoy-shooter, spam-clickers, an idle player) over 40 days' courses and prints average scores, reaction times and how often each bot loses all its hearts.
+- `node tools/soak.mjs`: a booth soak. With the booth server running, bots play 200 whole runs back to back in a headless Edge or Chrome, through the game's real update and drawing code and the real local leaderboard, then it reports errors, scores, the heap and the saved data size.
 
 ## Sound
 
@@ -117,6 +119,7 @@ Each effect has up to four takes and plays with a small random change in pitch a
 - `src/sound/`: every sound, made from code: `dsp.js` (building blocks), `bank.js` (the sounds and the mix), `music.js` (the songs as data).
 - `tools/serve.mjs`: a small static server for the booth PC.
 - `tools/sim.mjs`: the balance simulation.
+- `tools/soak.mjs`: the booth soak (200 bot runs back to back in a headless browser).
 - `tools/drive.mjs`: drives the game in a headless Edge or Chrome with real mouse and key events: real-speed runs, odd input, and the 1080p screenshots.
 - `tools/sounds.html`: a sound board with every sound and the music for each screen.
 - `tools/render-sounds.mjs`, `tools/spectrogram.py`: render the sounds to WAV, print their levels, draw spectrograms.
