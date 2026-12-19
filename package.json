@@ -1,5 +1,6 @@
 {
   "name": "hold-the-angle",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {

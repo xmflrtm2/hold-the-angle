@@ -129,3 +129,7 @@ Each effect has up to four takes and plays with a small random change in pitch a
 ## How it was built
 
 Made by one developer working with an AI coding agent (Claude Code), which wrote the code, playtested the game in a browser and ran the bot and soak tests. The project is opened and run from JetBrains WebStorm with the Air plugin. Junie CLI, run through Air CLI, took self-contained tasks such as writing the rule tests in `tests/core.test.mjs`. Details, dates and the review steps are in [`AI_SHOWCASE.md`](AI_SHOWCASE.md).
+
+## License
+
+[MIT](LICENSE). Everything in this repository is original work made for this project: the code, the pixel art (drawn by the code), every sound (synthesized by the code) and the game font. There are no third-party assets or runtime dependencies.
