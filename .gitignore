@@ -9,3 +9,6 @@ build/
 
 # python bytecode
 __pycache__/
+
+# devlog video build output (devlog-kit make_video.py)
+devlog/out/
