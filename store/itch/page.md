@@ -21,7 +21,7 @@ Everything typed into the itch.io "Edit game" form, kept here so the page can be
 | Cover | `build/itch/cover-630x500.png` (from `py -I tools/itch_cover.py`) |
 | Screenshots | `devlog/shots/33`, `34`, `35`, `36`, `38` (1920x1080 PNG), in that order |
 | Upload | butler: `butler push build/itch/hold-the-angle-web.zip xmflrtm2/hold-the-angle:html5 --userversion <date>-<n>` |
-| Visibility | Draft until the developer says otherwise |
+| Visibility | **Public** since 2026-12-20 ~04:20 KST (developer: "itch 페이지 Public으로 바꿔 줘") |
 
 ## Description
 
