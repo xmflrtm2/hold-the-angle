@@ -59,5 +59,5 @@ try {
   console.log(JSON.stringify(report, null, 2));
   if (report.errors.length || report.state !== 'title') process.exitCode = 1;
 } finally {
-  close();
+  await close();
 }

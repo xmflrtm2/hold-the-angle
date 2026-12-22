@@ -269,5 +269,5 @@ try {
     else throw new Error('unknown scene ' + name);
   }
 } finally {
-  close();
+  await close();
 }

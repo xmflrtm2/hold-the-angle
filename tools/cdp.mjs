@@ -36,7 +36,20 @@ export async function launch() {
   for (let i = 0; i < 100; i++) {
     try { await fetch(base + '/json/version'); break; } catch { await sleep(100); }
   }
-  const close = () => { try { proc.kill(); } catch { /* already gone */ } setTimeout(() => { try { rmSync(profile, { recursive: true, force: true }); } catch { /* locked for a moment */ } }, 800); };
+  // Edge hands over to another process, so killing the one started here can leave the browser running
+  // (and its open sockets keep node waiting): ask the browser itself to close.
+  const close = async () => {
+    try {
+      const v = await (await fetch(base + '/json/version')).json();
+      const ws = new WebSocket(v.webSocketDebuggerUrl);
+      await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+      ws.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+      await Promise.race([new Promise(res => { ws.onclose = res; }), sleep(3000)]);
+    } catch { /* already gone */ }
+    try { proc.kill(); } catch { /* already gone */ }
+    await sleep(800);
+    try { rmSync(profile, { recursive: true, force: true }); } catch { /* locked for a moment */ }
+  };
   return { base, close };
 }
 
@@ -121,6 +134,21 @@ export class Tab {
     await this.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', buttons: 1, clickCount: 1, pointerType: 'mouse' });
     await this.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', buttons: 0, clickCount: 1, pointerType: 'mouse' });
   }
+
+  // a phone held sideways: touch input, a coarse pointer, a small screen with a high pixel density
+  async phone(w = 844, h = 390) {
+    this.w = w; this.h = h;
+    await this.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 3, mobile: true, screenOrientation: w > h ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 } });
+    await this.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  }
+
+  // one finger: 'touchStart' and 'touchMove' take a game position, 'touchEnd' lifts it where it is
+  async touch(type, gx, gy) {
+    const p = type === 'touchEnd' || type === 'touchCancel' ? null : await this.toPage(gx, gy);
+    await this.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p.x, y: p.y, id: 1 }] : [] });
+  }
+
+  async tap(gx, gy) { await this.touch('touchStart', gx, gy); await sleep(40); await this.touch('touchEnd'); }
 
   async key(k) {
     const named = { ' ': ['Space', 32, ' '], Enter: ['Enter', 13, '\r'], Escape: ['Escape', 27, ''], Backspace: ['Backspace', 8, ''], Shift: ['ShiftLeft', 16, ''] };

@@ -43,5 +43,5 @@ try {
   }
   console.log('frames saved to', out, tab.errors.length ? tab.errors : '');
 } finally {
-  close();
+  await close();
 }

@@ -4,6 +4,8 @@
 //
 //   node tools/drive.mjs play [runs]     real-time runs by a human-like player, then a report
 //   node tools/drive.mjs weird           spam clicks, resizes, a hidden tab, idle timeouts, the second screen
+//   node tools/drive.mjs touch [outDir]  a phone held sideways, played with one finger: aim, lift to fire, tag
+//   node tools/drive.mjs touch-edges     a finger resting since the countdown, a second finger, a cancelled touch
 //   node tools/drive.mjs shots [outDir]  clean 1920x1080 screenshots in step mode (README, Devpost)
 //
 // Options: --url http://localhost:8147/  --film <dir> (play: save the real-speed frames of events 3 to 5)
@@ -335,6 +337,131 @@ async function modeShots(tab, base, dir) {
   return saved;
 }
 
+// A phone player: rests a finger on the corner, waits, slides to the head, lifts to fire.
+async function modeTouch(tab, outDir) {
+  mkdirSync(outDir, { recursive: true });
+  await tab.phone();
+  await tab.go(URL0);
+  await tab.eval(PROBE);
+  const out = { box: await tab.eval('(() => { const b = document.querySelector("canvas").getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round); })()') };
+  out.turnHint = { sideways: await tab.eval('getComputedStyle(document.getElementById("turn")).display') };
+  await tab.shot(join(outDir, 'touch-title.png'));
+  await tab.tap(240, 200);
+  await waitState(tab, ['count']);
+
+  // the finger is already down on the first corner before the countdown ends, as a pre-aiming player would do
+  await sleep(1500);
+  await tab.touch('touchStart', 240, 150);
+  let down = true, ev = -1, pos = { x: 240, y: 150 }, first = null;
+  const seen = new Map(), score = [];
+  await waitState(tab, ['play']);
+  for (;;) {
+    const s = await tab.eval(SEE);
+    if (s.state !== 'play') break;
+    const now = Date.now();
+    if (s.ev !== ev && s.head) {
+      ev = s.ev; pos = s.head;
+      await tab.touch(down ? 'touchMove' : 'touchStart', pos.x, pos.y); down = true;
+      if (ev === 3) await tab.shot(join(outDir, 'touch-preaim.png'));
+    }
+    for (const th of s.out) if (!seen.has(th.id)) seen.set(th.id, now + 280);
+    const th = s.out.find(o => now >= seen.get(o.id) && seen.get(o.id) > 0);
+    if (th) {
+      seen.set(th.id, -1);
+      if (!down) { await tab.touch('touchStart', th.x, th.y); down = true; }
+      await tab.touch('touchMove', th.x, th.y);
+      const shots0 = await tab.eval('__hta.run.rec.clicks.length');
+      await tab.touch('touchEnd'); down = false;
+      await sleep(30);
+      const fired = await tab.eval('__hta.run ? __hta.run.rec.clicks.length : -1') > shots0;
+      if (first === null) first = fired;
+      score.push(fired ? 1 : 0);
+    }
+    await sleep(8);
+  }
+  if (down) await tab.touch('touchEnd');
+  out.firstLiftFires = first;
+  out.lifts = score.length; out.fired = score.reduce((a, b) => a + b, 0);
+  out.sum = await tab.eval('__hta.run ? __hta.run.core.summary() : null');
+  await waitState(tab, ['results']);
+  await sleep(1200);
+  await tab.shot(join(outDir, 'touch-results.png'));
+
+  // the tag, with taps only: what a finger that lands a little off does to each arrow
+  if (await tab.eval('__hta.res.mode') === 'name') {
+    const L = () => tab.eval('__hta.res.letters.join()');
+    const off = [[0, 0], [-6, -4], [6, 4], [0, -8]], hits = [];
+    for (let i = 0; i < 3; i++) for (const [dx, dy] of off) {
+      const a = await L();
+      await tab.tap(300 + i * 30 + 11 + dx, 110 + dy);
+      await sleep(60);
+      hits.push(await L() !== a ? 1 : 0);
+    }
+    out.arrowTaps = hits.join('');
+    // the other thumb rests on the screen while this one taps
+    const rest = { ...(await tab.toPage(60, 240)), id: 1 }, arrow = { ...(await tab.toPage(311, 110)), id: 2 }, before = await L();
+    await tab.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [rest] });
+    await tab.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [rest, arrow] });
+    await tab.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [arrow] });
+    await tab.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(60);
+    out.tapWhileOtherThumbRests = await L() !== before;
+    await tab.shot(join(outDir, 'touch-tag.png'));
+    await tab.tap(341, 166); await sleep(1300);
+    out.saved = await tab.eval('({ mode: __hta.res.mode, name: __hta.res.row && __hta.res.row.name })');
+    await tab.shot(join(outDir, 'touch-saved.png'));
+    await tab.tap(240, 135); await sleep(300);
+    out.afterTap = await state(tab);
+  }
+  await tab.phone(390, 844); await sleep(400);
+  out.turnHint.upright = await tab.eval('getComputedStyle(document.getElementById("turn")).display');
+  await tab.shot(join(outDir, 'touch-upright.png'));
+  return out;
+}
+
+// The edges of touch play, one short start each: a finger resting since the countdown, a second finger, a cancelled touch.
+async function modeTouchEdges(tab) {
+  await tab.phone();
+  const out = {};
+  const begin = async () => { await tab.go(URL0); await tab.eval(PROBE); await tab.tap(240, 200); await waitState(tab, ['count']); };
+  const firstHead = async () => { for (;;) { const s = await tab.eval(SEE); if (s.state !== 'play' && s.state !== 'count') return null; if (s.out && s.out.length) return s.out[0]; await sleep(8); } };
+  const shots = () => tab.eval('__hta.run.rec.clicks.length');
+
+  await begin();
+  await tab.touch('touchStart', 240, 150);
+  const landed = await state(tab);
+  await waitState(tab, ['play']);
+  let h = await firstHead();
+  await tab.touch('touchMove', h.x, h.y); await tab.touch('touchEnd'); await sleep(60);
+  out.restingSinceCountdown = { landedIn: landed, shots: await shots(), want: 1 };
+
+  await begin(); await waitState(tab, ['play']);
+  const p = async (x, y, id) => ({ ...(await tab.toPage(x, y)), id });
+  const a = await p(200, 150, 1), b = await p(400, 60, 2);
+  await tab.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
+  await tab.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a, b] });
+  const aimAfterSecond = await tab.eval('[Math.round(__hta.mouse.x), Math.round(__hta.mouse.y)].join()');
+  await tab.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [b] }); await sleep(60); // touchEnd names the finger that lifts
+  const afterSecond = await shots();
+  await tab.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(60);
+  out.secondFinger = { aimAfterSecond, wantAim: '200,150', shotsWhenItLifts: afterSecond, wantThen: 0, shotsAfterFirstLifts: await shots(), want: 1 };
+
+  // two thumbs: the second lands while the first still aims, then the first fires and the second takes over
+  const n0 = await shots();
+  await tab.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
+  await tab.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a, b] });
+  await tab.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [a] }); await sleep(60);
+  const n1 = await shots() - n0, aim = await tab.eval('[Math.round(__hta.mouse.x), Math.round(__hta.mouse.y)].join()');
+  await tab.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(60);
+  out.twoThumbs = { firstLift: n1, want: 1, aimMovesTo: aim, wantAim: '400,60', afterBoth: await shots() - n0, wantBoth: 2 };
+
+  await begin(); await waitState(tab, ['play']);
+  await tab.touch('touchStart', 240, 150); await tab.touch('touchCancel'); await sleep(60);
+  const c0 = await shots();
+  await tab.tap(240, 150); await sleep(60);
+  out.cancelled = { shots: c0, want: 0, nextTap: await shots(), wantNext: 1 };
+  return out;
+}
+
 // ---------- main ----------
 const { base, close } = await launch();
 try {
@@ -357,10 +484,12 @@ try {
     await tab.send('Page.reload'); await sleep(1500);
     out.afterReload = await tab.eval('({ state: __hta.state })');
   }
+  else if (MODE === 'touch') out = await modeTouch(tab, ARG || 'build/touch');
+  else if (MODE === 'touch-edges') out = await modeTouchEdges(tab);
   else if (MODE === 'shots') out = await modeShots(tab, base, ARG || 'build/shots');
-  else throw new Error('mode is play, weird or shots');
+  else throw new Error('mode is play, weird, touch, touch-edges or shots');
   console.log(JSON.stringify(out, null, 1));
   console.log('page errors:', tab.errors.length ? tab.errors : 'none');
 } finally {
-  close();
+  await close();
 }
