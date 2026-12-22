@@ -32,7 +32,7 @@ const PROBE = `(() => {
   const f = t => { const g = t - last; D.gaps.push(g); if (g > 20 && __hta.run) D.long.push([+g.toFixed(1), +__hta.run.gt.toFixed(2), __hta.state]); last = t; requestAnimationFrame(f); };
   requestAnimationFrame(f);
   setInterval(() => { const o = __hta.audio.out; if (o) { D.rms.push(o.rms); D.peak = Math.max(D.peak, o.peak); } }, 250);
-  import('/src/core.js').then(m => { D.core = m; });
+  import(new URL('src/core.js', document.baseURI).href).then(m => { D.core = m; });
 })()`;
 
 async function takeMeters(tab) {
