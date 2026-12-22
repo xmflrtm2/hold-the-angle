@@ -46,7 +46,7 @@ let run = null, res = null, demo = null;
 let manual = false, simNow = 0, soakN = 0;
 const clock = () => manual ? simNow : performance.now();
 let lastNow = performance.now(), lastInput = performance.now();
-const mouse = { x: W / 2, y: H / 2 + 20, touch: false, down: false };
+const mouse = { x: W / 2, y: H / 2 + 20, touch: false, down: false, id: -1 };
 let toast = null;
 // touch screens: say TAP instead of CLICK
 const TAP_WORD = matchMedia('(pointer: coarse)').matches ? 'TAP' : 'CLICK';
@@ -62,9 +62,14 @@ function toGame(e) {
   const r = cv.getBoundingClientRect();
   return { x: clamp((e.clientX - r.left) / r.width * W, 0, W - 0.01), y: clamp((e.clientY - r.top) / r.height * H, 0, H - 0.01) };
 }
+// One finger aims at a time. A second one (the other thumb) waits, and takes over the aim once the first has fired.
+const fingers = new Map(); // id -> where it is, in game pixels
+const otherFinger = e => e.pointerType === 'touch' && mouse.down && e.pointerId !== mouse.id;
 addEventListener('pointermove', e => {
   if (BOARD) return;
   const p = toGame(e);
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, p);
+  if (otherFinger(e)) return;
   mouse.x = p.x; mouse.y = p.y;
   lastInput = clock();
 });
@@ -72,21 +77,35 @@ addEventListener('pointerdown', e => {
   if (BOARD) return; // the second screen only watches
   if (e.button !== 0 && e.pointerType === 'mouse') return;
   const p = toGame(e);
+  if (e.pointerType === 'touch') {
+    if (e.isPrimary) fingers.clear(); // the first finger down: nothing else can still be on the screen
+    fingers.set(e.pointerId, p);
+    if (state === 'play' && otherFinger(e) && !e.isPrimary) return; // on the other screens every finger can tap
+  }
   mouse.x = p.x; mouse.y = p.y;
   mouse.touch = e.pointerType === 'touch';
   lastInput = clock();
   initAudio();
-  // on touch the finger aims, lifting it fires; this keeps pre-aiming possible on a phone
-  if (mouse.touch && state === 'play') { mouse.down = true; return; }
+  // on touch the finger aims, lifting it fires; this keeps pre-aiming possible on a phone.
+  // It is followed in every state, so a finger that rests on a corner since the countdown fires too.
+  if (mouse.touch) { mouse.down = true; mouse.id = e.pointerId; if (state === 'play') return; }
   press(p.x, p.y);
 });
 addEventListener('pointerup', e => {
-  if (!mouse.down) return;
-  mouse.down = false;
-  const p = toGame(e);
-  mouse.x = p.x; mouse.y = p.y;
-  press(p.x, p.y);
+  fingers.delete(e.pointerId);
+  if (!mouse.down || e.pointerId !== mouse.id) return;
+  if (state === 'play') { const p = toGame(e); press(p.x, p.y); } // elsewhere the buttons answered when the finger landed
+  nextFinger();
 });
+addEventListener('pointercancel', e => {
+  fingers.delete(e.pointerId);
+  if (mouse.down && e.pointerId === mouse.id) nextFinger();
+});
+function nextFinger() {
+  const next = [...fingers].pop();
+  mouse.down = !!next;
+  if (next) { mouse.id = next[0]; mouse.x = next[1].x; mouse.y = next[1].y; }
+}
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => {
   if (state === 'results' && res && res.mode === 'name') {
@@ -319,8 +338,21 @@ function nameSlotAt(x, y) {
   return -1;
 }
 
+// The arrows are about 30 x 17 points on a phone, too small for a finger, so touch gets wider zones:
+// the upper half of a letter's column turns it up, the lower half turns it down.
+function tagTap(x, y) {
+  const mid = NAME.y + 24;
+  for (let i = 0; i < 3; i++) {
+    if (!inR({ x: nameSlotRects(i).mid.x - NAME.gap / 2, y: NAME.y - 14, w: NAME.slotW + NAME.gap, h: 65 }, x, y)) continue;
+    res.cursor = i; spin(i, y < mid ? -1 : 1);
+    return;
+  }
+  if (inR({ x: OK_BTN.x - 8, y: OK_BTN.y - 3, w: OK_BTN.w + 16, h: OK_BTN.h + 16 }, x, y)) saveName();
+}
+
 function resultsClick(x, y) {
   if (res.mode === 'name') {
+    if (mouse.touch) { tagTap(x, y); return; }
     for (let i = 0; i < 3; i++) {
       const r = nameSlotRects(i);
       if (inR(r.up, x, y)) { res.cursor = i; spin(i, -1); return; }

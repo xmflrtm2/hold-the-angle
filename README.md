@@ -16,7 +16,7 @@ Made for the "Sky's The Limit" hackathon (Cloud9 x JetBrains), Category 3: Event
 
 **Controls**
 - Mouse: move the crosshair, left click to shoot.
-- Touch screen: your finger aims, and lifting it fires. This keeps pre-aiming possible on a phone.
+- Touch screen: your finger aims, and lifting it fires. This keeps pre-aiming possible on a phone. Two thumbs work too: the second one takes over the aim once the first has fired.
 - Space or Enter starts a run from the title screen.
 - Tag entry: type letters or digits, or use the arrow keys, the mouse wheel or the on-screen arrows. Enter or OK saves.
 
@@ -120,7 +120,7 @@ Each effect has up to four takes and plays with a small random change in pitch a
 - `tools/serve.mjs`: a small static server for the booth PC.
 - `tools/sim.mjs`: the balance simulation.
 - `tools/soak.mjs`: the booth soak (200 bot runs back to back in a headless browser).
-- `tools/drive.mjs`: drives the game in a headless Edge or Chrome with real mouse and key events: real-speed runs, odd input, and the 1080p screenshots.
+- `tools/drive.mjs`: drives the game in a headless Edge or Chrome with real mouse, key and touch events: real-speed runs, one-finger runs on a phone-sized screen, odd input, and the 1080p screenshots.
 - `tools/sounds.html`: a sound board with every sound and the music for each screen.
 - `tools/render-sounds.mjs`, `tools/spectrogram.py`: render the sounds to WAV, print their levels, draw spectrograms.
 - `tests/core.test.mjs`: rule and balance tests.
