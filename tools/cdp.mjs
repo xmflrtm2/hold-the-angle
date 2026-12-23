@@ -1,11 +1,12 @@
 // Shared by tools/drive.mjs and tools/film.mjs: start the PC's own Edge or Chrome without a window and talk
 // to its pages over the DevTools protocol. No packages: Node's own fetch and WebSocket.
-import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
+const PROFILE = 'hta-drive-'; // the start of every profile folder's name
 const W = 480, H = 270;
 
 const BROWSERS = [
@@ -19,37 +20,63 @@ const BROWSERS = [
 ].filter(Boolean);
 
 
+// ---------- cleaning up ----------
+const WIN = process.platform === 'win32';
+const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+const kill = pid => { try { if (WIN) execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { stdio: 'ignore' }); else process.kill(pid, 'SIGKILL'); } catch { /* already gone */ } };
+const remove = dir => { try { rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 }); } catch { /* still in use: the next launch clears it away */ } };
+
+// A script that is stopped from outside (a closed terminal, a time limit) cannot clean up: its browser keeps running and
+// its profile stays. Clear those away. A running browser has a "lockfile" in its profile, and "owner" there holds two
+// process ids: the script's and the browser's.
+function clearOld() {
+  if (!WIN) return;
+  for (const name of readdirSync(tmpdir()).filter(n => n.startsWith(PROFILE))) {
+    const dir = join(tmpdir(), name);
+    try {
+      if (readdirSync(dir).includes('lockfile')) {
+        const [script, browser] = readFileSync(join(dir, 'owner'), 'utf8').split(' ').map(Number);
+        if (alive(script)) continue;
+        kill(browser);
+      } else if (Date.now() - statSync(dir).mtimeMs < 60000) continue; // just being made
+      remove(dir);
+    } catch { /* gone meanwhile, or not to be read: leave it */ }
+  }
+}
+
 // ---------- the browser ----------
 export async function launch() {
   const exe = BROWSERS.find(p => existsSync(p));
   if (!exe) throw new Error('no Edge or Chrome found; set BROWSER=<path>');
+  clearOld();
   const port = 9300 + Math.floor(Math.random() * 600);
-  const profile = mkdtempSync(join(tmpdir(), 'hta-drive-'));
+  const profile = mkdtempSync(join(tmpdir(), PROFILE));
   const proc = spawn(exe, [
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--window-size=1920,1080',
     '--autoplay-policy=no-user-gesture-required',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
+    '--disable-component-update', '--disable-background-networking', '--disable-features=OptimizationHints', // no downloads of its own
     'about:blank',
   ], { stdio: 'ignore' });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 100; i++) {
-    try { await fetch(base + '/json/version'); break; } catch { await sleep(100); }
+  let ver = null;
+  for (let i = 0; i < 100 && !ver; i++) {
+    try { ver = await (await fetch(base + '/json/version')).json(); } catch { await sleep(100); }
   }
-  // Edge hands over to another process, so killing the one started here can leave the browser running
-  // (and its open sockets keep node waiting): ask the browser itself to close.
-  const close = async () => {
-    try {
-      const v = await (await fetch(base + '/json/version')).json();
-      const ws = new WebSocket(v.webSocketDebuggerUrl);
-      await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-      ws.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
-      await Promise.race([new Promise(res => { ws.onclose = res; }), sleep(3000)]);
-    } catch { /* already gone */ }
-    try { proc.kill(); } catch { /* already gone */ }
-    await sleep(800);
-    try { rmSync(profile, { recursive: true, force: true }); } catch { /* locked for a moment */ }
-  };
+  // Edge hands over to another process, so the one started here is not the browser: ask the browser for its own id.
+  let pid = proc.pid, open = true;
+  if (ver) {
+    const ws = new WebSocket(ver.webSocketDebuggerUrl);
+    const answer = new Promise(res => { ws.onmessage = e => res(JSON.parse(e.data).result); ws.onerror = () => res(); });
+    ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'SystemInfo.getProcessInfo' }));
+    pid = (await answer)?.processInfo.find(p => p.type === 'browser')?.id ?? pid;
+    ws.close();
+  }
+  writeFileSync(join(profile, 'owner'), `${process.pid} ${pid}`);
+  const close = () => { if (open) { open = false; kill(pid); remove(profile); } };
+  process.once('exit', close); // a script that stops half way closes its browser too
+  if (!ver) { close(); throw new Error('the browser did not start'); }
   return { base, close };
 }
 
